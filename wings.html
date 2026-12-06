@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Phoenix Wings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: night block party, confident, a little ceremonial
+   IDEA: a streetwear drop reveal on a stage at night
+   PICTURE: the avatar on a lit plinth, wings igniting live
+   COLOUR and TYPE: near-black, BTCLE gold, phoenix purple; Big Shoulders + Inter
+   LAYOUT: stage first and full width, controls in one strip under it */
+:root{color-scheme:dark;--bg:#0b0a10;--ink:#f3eee2;--mute:#a49c8c;--gold:#e2bb65;--purple:#b967ff;--line:#2a2633}
+:root[data-theme=light]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px max(5vw,16px) 10px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:900 clamp(32px,5vw,52px)/1.05 "Big Shoulders Display",Impact,sans-serif;margin:0;color:var(--gold);letter-spacing:.01em}
+header p{margin:0;color:var(--mute);font-size:15px}
+.stage{position:relative;height:min(68vh,640px);min-height:360px;margin:0 max(5vw,16px);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%,#2a1a3d 0%,#120f19 55%,#0b0a10 100%);touch-action:none;cursor:grab;border:1px solid var(--line)}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:16px;bottom:14px;font-size:13px;color:#d8cfbd;background:#0b0a10b3;padding:6px 10px;border-radius:8px;pointer-events:none}
+.meter{position:absolute;right:16px;top:14px;width:150px;font-size:13px;color:#d8cfbd;pointer-events:none}
+.meter b{display:block;height:8px;border-radius:4px;background:#ffffff1f;margin-top:4px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--gold),#fff3c4)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+</style>
+<header>
+  <h1>Black Phoenix Wings</h1>
+  <p>BTCLE Urbanwear · motion demo · the faster you move, the louder the fire</p>
+</header>
+<div class="stage" id="stage">
+  <div class="loading" id="loading">Lighting the stage…</div>
+  <div class="meter">Fire <b><i id="fireBar"></i></b></div>
+  <div class="hint" id="hint">Drag across the stage to swing. Flick fast to make the wings roar.</div>
+</div>
+
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px max(5vw,16px) 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+button{font:600 15px Inter,system-ui,sans-serif;color:var(--ink);background:#17141f;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+.seg button{border:0;border-radius:0}
+button[aria-pressed=true]{background:var(--gold);color:#17120a}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#ignite{background:linear-gradient(180deg,#3b2410,#24150a);border-color:#6b4a1d;color:#ffd98a}
+#vr{border-color:#4b3470}
+.note{padding:0 max(5vw,16px) 28px;color:var(--mute);font-size:14px;max-width:820px}
+.note strong{color:var(--ink)}
+</style>
+<div class="controls">
+  <div class="seg" role="group" aria-label="Fire palette">
+    <button id="palPhoenix" aria-pressed="true">Phoenix gold &amp; purple</button>
+    <button id="palClassic" aria-pressed="false">Classic fire</button>
+  </div>
+  <button id="ignite">Ignite</button>
+  <button id="auto" aria-pressed="false">Auto-swing</button>
+  <button id="sound" aria-pressed="false">Sound off</button>
+  <button id="vr" hidden>Enter VR</button>
+</div>
+<p class="note" id="note">The wings fold quietly when you're still and flare open with fire when you move. The chain uses polished gold that catches the light as the avatar turns. <strong>On Quest:</strong> open this page in the headset browser and drag with the controller. Full VR mode runs once the page is hosted on cityofoneness.com; inside this viewer the headset may block it.</p>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+{
+const stage=document.getElementById('stage');
+const loading=document.getElementById('loading');
+if(!window.THREE){loading.textContent='The 3D engine could not load. Check your connection and reload.';}
+else{
+const T=THREE;
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=T.sRGBEncoding;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=0.95;
+renderer.xr.enabled=true;
+stage.prepend(renderer.domElement);
+const scene=new T.Scene();
+scene.fog=new T.Fog(0x0b0a10,9,22);
+const camera=new T.PerspectiveCamera(40,1,0.05,60);
+camera.position.set(0,1.55,5.2);
+
+// environment for shiny metal: a small room of glowing panels baked into a reflection map
+const pm=new T.PMREMGenerator(renderer);
+const envScene=new T.Scene();
+const panel=(c,x,y,z,w,h,ry)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=ry||0;envScene.add(m);};
+envScene.background=new T.Color(0x120e18);
+panel(0xfff1d0,0,4,-3,6,2);panel(0xb967ff,-4,2,0,3,4,Math.PI/2);panel(0xe2bb65,4,2,0,3,4,-Math.PI/2);panel(0xffffff,0,6,0,4,4);
+{const top=envScene.children[3];top.rotation.x=Math.PI/2;}
+const envTex=pm.fromScene(envScene,0.02).texture;
+
+// lights
+scene.add(new T.HemisphereLight(0x8a78b0,0x1a1220,0.55));
+const key=new T.SpotLight(0xffe6b8,2.2,20,0.5,0.6);key.position.set(2.5,6,4);scene.add(key);
+const rim=new T.PointLight(0xb967ff,1.4,10);rim.position.set(-3,2.5,-2);scene.add(rim);
+const fireLight=new T.PointLight(0xffb347,0,7);fireLight.position.set(0,2.2,-0.6);scene.add(fireLight);
+
+// plinth
+const plinth=new T.Mesh(new T.CylinderGeometry(1.5,1.6,0.25,64),new T.MeshStandardMaterial({color:0x17131f,roughness:0.6,metalness:0.3}));
+plinth.position.y=-0.125;scene.add(plinth);
+const ring=new T.Mesh(new T.TorusGeometry(1.52,0.025,12,96),new T.MeshStandardMaterial({color:0xe2bb65,metalness:1,roughness:0.25,emissive:0x3a2a08,envMap:envTex}));
+ring.rotation.x=Math.PI/2;ring.position.y=0.005;scene.add(ring);
+const floor=new T.Mesh(new T.CircleGeometry(14,64),new T.MeshStandardMaterial({color:0x0f0c15,roughness:0.95}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-0.25;scene.add(floor);
+
+// avatar
+const avatar=new T.Group();scene.add(avatar);
+const skin=new T.MeshStandardMaterial({color:0x3a2a22,roughness:0.55});
+const cloth=new T.MeshStandardMaterial({color:0x121116,roughness:0.85});
+const seam=new T.MeshStandardMaterial({color:0x2c2a33,roughness:0.8});
+const gold=new T.MeshStandardMaterial({color:0xe9c46a,metalness:1,roughness:0.16,envMap:envTex,envMapIntensity:1.4});
+const add=(g,m,x,y,z,p)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);(p||avatar).add(o);return o;};
+add(new T.CylinderGeometry(0.17,0.15,0.85,24),cloth,-0.13,0.43,0);add(new T.CylinderGeometry(0.17,0.15,0.85,24),cloth,0.13,0.43,0);
+const torso=add(new T.CylinderGeometry(0.34,0.27,0.75,32),cloth,0,1.25,0);
+add(new T.BoxGeometry(0.02,0.7,0.02),gold,0,1.25,0.33);
+const head=add(new T.SphereGeometry(0.2,32,24),skin,0,1.88,0);
+add(new T.CylinderGeometry(0.08,0.09,0.14,16),skin,0,1.66,0);
+// shades
+add(new T.BoxGeometry(0.15,0.06,0.02),new T.MeshStandardMaterial({color:0x6b2fb3,metalness:0.6,roughness:0.1,emissive:0x1d0636}),-0.085,1.9,0.19);
+add(new T.BoxGeometry(0.15,0.06,0.02),new T.MeshStandardMaterial({color:0x6b2fb3,metalness:0.6,roughness:0.1,emissive:0x1d0636}),0.085,1.9,0.19);
+add(new T.BoxGeometry(0.36,0.012,0.012),gold,0,1.925,0.2);
+// arms
+const armL=new T.Group(),armR=new T.Group();armL.position.set(-0.4,1.55,0);armR.position.set(0.4,1.55,0);avatar.add(armL,armR);
+[armL,armR].forEach(a=>{add(new T.CylinderGeometry(0.07,0.06,0.7,16),cloth,0,-0.35,0,a);add(new T.SphereGeometry(0.065,16,12),skin,0,-0.72,0,a);});
+// chain: cuban-style links on a curve, plus medallion
+const chainPts=[];for(let i=0;i<=40;i++){const t=i/40*Math.PI;chainPts.push(new T.Vector3(Math.cos(t)*0.21,1.7-Math.sin(t)*0.3,0.06+Math.sin(t)*0.3));}
+const curve=new T.CatmullRomCurve3(chainPts);const linkGeo=new T.TorusGeometry(0.028,0.011,10,18);
+const links=[];for(let i=0;i<34;i++){const u=i/33,p=curve.getPointAt(u),tg=curve.getTangentAt(u);const l=new T.Mesh(linkGeo,gold);l.position.copy(p);l.lookAt(p.clone().add(tg));if(i%2)l.rotateZ(Math.PI/2);avatar.add(l);links.push(l);}
+const med=add(new T.CylinderGeometry(0.08,0.08,0.02,32),gold,0,1.33,0.37);med.rotation.x=Math.PI/2;
+const gem=add(new T.SphereGeometry(0.03,24,16),new T.MeshStandardMaterial({color:0xb967ff,metalness:0.2,roughness:0.05,emissive:0x5a1f99,emissiveIntensity:0.6}),0,1.33,0.385);
+
+// wings: fan of feathers on each side, pivoting at the shoulder blades
+function featherShape(len,w){const s=new T.Shape();s.moveTo(0,0);s.quadraticCurveTo(w,len*0.35,w*0.35,len);s.lineTo(0,len*1.06);s.lineTo(-w*0.35,len);s.quadraticCurveTo(-w,len*0.35,0,0);return s;}
+const featherBlack=new T.MeshStandardMaterial({color:0x070609,roughness:0.5,metalness:0.0,side:T.DoubleSide,emissive:0x0a0612});
+const featherGold=new T.MeshStandardMaterial({color:0xe2bb65,metalness:1,roughness:0.22,side:T.DoubleSide,envMap:envTex,envMapIntensity:1.2});
+const wings=[];const tips=[];
+[-1,1].forEach(side=>{
+  const pivot=new T.Group();pivot.position.set(side*0.12,1.45,-0.3);avatar.add(pivot);
+  const N=13;
+  for(let i=0;i<N;i++){
+    const t=i/(N-1),len=0.55+0.9*Math.sin(t*Math.PI*0.9)+0.25*t,w=0.11+0.05*(1-t);
+    const holder=new T.Group();holder.rotation.z=side*(-0.25-t*1.55);pivot.add(holder);
+    const gEdge=new T.Mesh(new T.ShapeGeometry(featherShape(len*1.03,w*1.18),12),featherGold);gEdge.position.z=-0.004;holder.add(gEdge);
+    const f=new T.Mesh(new T.ShapeGeometry(featherShape(len,w),12),featherBlack);holder.add(f);
+    const tip=new T.Object3D();tip.position.y=len*1.02;holder.add(tip);tips.push(tip);
+    const mid=new T.Object3D();mid.position.y=len*0.6;holder.add(mid);tips.push(mid);
+  }
+  wings.push({pivot,side});
+});
+
+// flames: additive particles with a colour ramp over each particle's life
+const MAX=2600;const pos=new Float32Array(MAX*3),vel=new Float32Array(MAX*3),life=new Float32Array(MAX),maxLife=new Float32Array(MAX),sz=new Float32Array(MAX);
+const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));pg.setAttribute('life',new T.BufferAttribute(life,1));pg.setAttribute('size',new T.BufferAttribute(sz,1));
+const PAL={phoenix:[new T.Color(0xfff3c4),new T.Color(0xe2bb65),new T.Color(0xb967ff)],classic:[new T.Color(0xfff6b0),new T.Color(0xff9a1f),new T.Color(0xd2261a)]};
+const pmat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ uniforms:{c0:{value:PAL.phoenix[0].clone()},c1:{value:PAL.phoenix[1].clone()},c2:{value:PAL.phoenix[2].clone()},px:{value:renderer.getPixelRatio()}},
+ vertexShader:`attribute float life;attribute float size;varying float vL;uniform float px;void main(){vL=life;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=size*px*(1.0+1.2*life)*(260.0/-mv.z);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform vec3 c0;uniform vec3 c1;uniform vec3 c2;varying float vL;void main(){if(vL<=0.0)discard;vec2 d=gl_PointCoord-0.5;float r=length(d);if(r>0.5)discard;float soft=pow(smoothstep(0.5,0.0,r),1.6);float a=1.0-vL;vec3 col=a>0.6?mix(c1,c0,(a-0.6)/0.4):mix(c2,c1,a/0.6);gl_FragColor=vec4(col*soft*1.3,soft*a*0.85);}`});
+const points=new T.Points(pg,pmat);points.frustumCulled=false;scene.add(points);
+let head_i=0;const tmp=new T.Vector3();
+function emit(n,intensity,drift){for(let k=0;k<n;k++){const tp=tips[(Math.random()*tips.length)|0];tp.getWorldPosition(tmp);const i=head_i;head_i=(head_i+1)%MAX;
+  pos[i*3]=tmp.x+(Math.random()-.5)*0.06;pos[i*3+1]=tmp.y+(Math.random()-.5)*0.06;pos[i*3+2]=tmp.z+(Math.random()-.5)*0.06;
+  vel[i*3]=(Math.random()-.5)*0.5-drift.x*0.6;vel[i*3+1]=1.0+Math.random()*2.2*intensity;vel[i*3+2]=(Math.random()-.5)*0.5-0.25-drift.z*0.6;
+  maxLife[i]=0.35+Math.random()*0.45*(0.6+intensity);life[i]=0.0001;sz[i]=0.22+Math.random()*0.38*(0.4+intensity);}}
+
+// sparkles on the chain
+const spMat=new T.SpriteMaterial({color:0xffffff,blending:T.AdditiveBlending,transparent:true,depthWrite:false,map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.25,'#ffe9b0');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,64,64);x.fillStyle='#fff';x.fillRect(30,4,4,56);x.fillRect(4,30,56,4);return new T.CanvasTexture(c);})()});
+const sparks=[0,1,2].map(()=>{const s=new T.Sprite(spMat.clone());s.scale.setScalar(0);avatar.add(s);return {s,t:Math.random()*2};});
+
+// input: drag speed drives the fire
+let yaw=0.35,yawVel=0,last=null,inputSpeed=0,burst=0,auto=false;
+const drift=new T.Vector3();
+stage.addEventListener('pointerdown',e=>{last={x:e.clientX,y:e.clientY,t:performance.now()};stage.setPointerCapture(e.pointerId);startAudio();});
+stage.addEventListener('pointermove',e=>{if(!last)return;const now=performance.now(),dt=Math.max(8,now-last.t),dx=e.clientX-last.x,dy=e.clientY-last.y;
+  yawVel+=dx*0.0009*(16/dt)*6;inputSpeed=Math.max(inputSpeed,Math.min(1.4,Math.hypot(dx,dy)/dt*0.55));last={x:e.clientX,y:e.clientY,t:now};});
+const endDrag=()=>{last=null;};stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){yawVel+=(e.key==='ArrowLeft'?-0.06:0.06);inputSpeed=Math.max(inputSpeed,0.7);}});
+
+// sound: filtered noise that swells with the fire
+let actx=null,gainNode=null,filt=null,soundOn=false;
+function startAudio(){if(!soundOn||actx)return;try{actx=new (window.AudioContext||window.webkitAudioContext)();const b=actx.createBuffer(1,actx.sampleRate*2,actx.sampleRate),d=b.getChannelData(0);let lp=0;for(let i=0;i<d.length;i++){lp=lp*0.97+(Math.random()*2-1)*0.03;d[i]=lp*6+(Math.random()*2-1)*0.08;}
+  const src=actx.createBufferSource();src.buffer=b;src.loop=true;filt=actx.createBiquadFilter();filt.type='lowpass';filt.frequency.value=400;gainNode=actx.createGain();gainNode.gain.value=0;src.connect(filt).connect(gainNode).connect(actx.destination);src.start();}catch(err){actx=null;}}
+
+// controls
+const palBtns={phoenix:document.getElementById('palPhoenix'),classic:document.getElementById('palClassic')};
+function setPal(k){['c0','c1','c2'].forEach((u,i)=>pmat.uniforms[u].value.copy(PAL[k][i]));fireLight.color.set(k==='phoenix'?0xffc56b:0xff7a2a);Object.entries(palBtns).forEach(([n,b])=>b.setAttribute('aria-pressed',n===k));}
+palBtns.phoenix.onclick=()=>setPal('phoenix');palBtns.classic.onclick=()=>setPal('classic');
+document.getElementById('ignite').onclick=()=>{burst=1.6;startAudio();};
+const autoBtn=document.getElementById('auto');autoBtn.onclick=()=>{auto=!auto;autoBtn.setAttribute('aria-pressed',auto);};
+const soundBtn=document.getElementById('sound');soundBtn.onclick=()=>{soundOn=!soundOn;soundBtn.setAttribute('aria-pressed',soundOn);soundBtn.textContent=soundOn?'Sound on':'Sound off';if(soundOn){startAudio();actx&&actx.resume&&actx.resume();}else if(gainNode)gainNode.gain.value=0;};
+
+// VR: show the button only where the headset browser supports it
+const vrBtn=document.getElementById('vr');let ctrls=[];
+if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)vrBtn.hidden=false;}).catch(()=>{});}
+vrBtn.onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
+  avatar.position.set(0,0,-2.2);plinth.position.z=ring.position.z=-2.2;ctrls=[0,1].map(i=>{const c=renderer.xr.getController(i);scene.add(c);c.userData.prev=new T.Vector3();return c;});
+  s.addEventListener('end',()=>{avatar.position.set(0,0,0);plinth.position.z=ring.position.z=0;});}
+  catch(err){document.getElementById('note').textContent='VR mode is blocked inside this viewer. Once the page is hosted on cityofoneness.com, the Enter VR button will open it in the headset.';}};
+
+// resize
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.position.z=w<600?6.6:5.2;camera.updateProjectionMatrix();}
+new ResizeObserver(size).observe(stage);size();
+
+// loop
+let intensity=0,prevYaw=yaw;const bar=document.getElementById('fireBar');const clock=new T.Clock();let tt=0;
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),0.05);tt+=dt;
+  if(renderer.xr.isPresenting){ctrls.forEach(c=>{const p=c.position;const sp=p.distanceTo(c.userData.prev)/Math.max(dt,0.001);c.userData.prev.copy(p);inputSpeed=Math.max(inputSpeed,Math.min(1.4,sp*0.45));});}
+  if(auto){const a=Math.sin(tt*1.7);yawVel+=a*0.012;inputSpeed=Math.max(inputSpeed,0.35+0.55*Math.abs(Math.cos(tt*1.7)));}
+  yaw+=yawVel;yawVel*=0.9;yaw+=(0.35-yaw)*0.004;avatar.rotation.y=yaw;
+  const ang=(yaw-prevYaw)/Math.max(dt,0.001);prevYaw=yaw;drift.set(Math.cos(yaw)*ang*0.15,0,-Math.sin(yaw)*ang*0.15);
+  burst=Math.max(0,burst-dt);const target=Math.min(1.25,inputSpeed+Math.abs(ang)*0.12+(burst>0?1:0));
+  intensity+=(target-intensity)*(target>intensity?0.25:0.04);inputSpeed*=0.86;
+  // wings: folded at rest, flared and beating with fire
+  wings.forEach(({pivot,side})=>{const spread=0.25+intensity*0.75,beat=Math.sin(tt*(4+intensity*8))*0.18*intensity;pivot.rotation.y=side*(1.1-spread*0.9)+side*beat;pivot.rotation.x=-0.15-intensity*0.2;pivot.scale.setScalar(0.85+spread*0.25);});
+  armL.rotation.z=-0.12-intensity*0.35-Math.sin(tt*6)*0.15*intensity;armR.rotation.z=0.12+intensity*0.35+Math.sin(tt*6)*0.15*intensity;
+  head.rotation.y=Math.sin(tt*0.8)*0.12;
+  emit(Math.round(intensity*intensity*90+(intensity>0.08?4:0)),intensity,drift);
+  for(let i=0;i<MAX;i++){if(life[i]<=0)continue;life[i]+=dt/maxLife[i];if(life[i]>=1){life[i]=0;sz[i]=0;continue;}
+    pos[i*3]+=vel[i*3]*dt;pos[i*3+1]+=vel[i*3+1]*dt;pos[i*3+2]+=vel[i*3+2]*dt;vel[i*3]*=0.97;vel[i*3+2]*=0.97;vel[i*3+1]+=0.6*dt;}
+  pg.attributes.position.needsUpdate=true;pg.attributes.life.needsUpdate=true;pg.attributes.size.needsUpdate=true;
+  fireLight.intensity=intensity*3.2*(0.85+Math.random()*0.3);
+  sparks.forEach(sp=>{sp.t-=dt;if(sp.t<0){sp.t=0.6+Math.random()*1.8;const l=links[(Math.random()*links.length)|0];sp.s.position.copy(l.position).add(new T.Vector3(0,0,0.02));sp.life=0;}sp.life=(sp.life||0)+dt;const k=Math.max(0,1-Math.abs(sp.life-0.18)/0.18);sp.s.scale.setScalar(0.09*k);});
+  gem.material.emissiveIntensity=0.5+0.4*Math.sin(tt*3);
+  if(gainNode&&soundOn){gainNode.gain.value=Math.min(0.55,intensity*0.45);filt.frequency.value=300+intensity*1900;}
+  bar.style.width=Math.min(100,intensity*80)+'%';
+  if(!renderer.xr.isPresenting){camera.position.x=Math.sin(tt*0.2)*0.25;camera.lookAt(0,1.25,0);}
+  renderer.render(scene,camera);
+});
+loading.remove();
+}
+}
+</script>
+</body>
+</html>
