@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BabaShakka Land · City of Oneness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: block party at dusk, welcoming, proud of the East Side
+   IDEA: an open-air station plaza you step into from the Railcar
+   PICTURE: full-screen plaza: big community screen, billboards, stalls, glowing doors
+   COLOUR and TYPE: dusk purple sky, BTCLE gold, signal red; Big Shoulders + Inter
+   LAYOUT: full-bleed 3D, slim title bar, a card that opens over it */
+:root{color-scheme:dark;--bg:#0c0912;--ink:#f6efe2;--mute:#b3a792;--gold:#e2bb65;--purple:#b967ff;--red:#e4322b;--line:#2c2538}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#world{position:fixed;inset:0;touch-action:none;cursor:grab}
+#world:active{cursor:grabbing}
+#world canvas{display:block;width:100%;height:100%}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(3vw,14px);background:linear-gradient(#0c0912f2,#0c091200);pointer-events:none}
+.bar h1{font:900 clamp(26px,3.6vw,40px)/1 "Big Shoulders Display",Impact,sans-serif;margin:0;color:var(--gold)}
+.bar p{margin:0;color:var(--mute);font-size:14px}
+.bar .sp{flex:1}
+.bar button{pointer-events:auto}
+button,a.btn{font:600 15px Inter,system-ui,sans-serif;color:var(--ink);background:#17121f;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#divineBtn{background:var(--gold);color:#1a1209;border-color:var(--gold)}
+.move{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,56px);gap:8px}
+.move button{justify-content:center;font-size:20px;background:#17121fdd;padding:0}
+.hint{position:fixed;left:14px;bottom:16px;font-size:13px;color:#ddd3c2;background:#0c0912cc;padding:6px 10px;border-radius:8px;max-width:40vw;pointer-events:none}
+.loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);background:var(--bg);z-index:5;font-size:15px}
+@media(max-width:700px){.hint{display:none}.bar p{display:none}}
+</style>
+<div id="world"></div>
+<div class="bar">
+  <h1>BabaShakka Land</h1>
+  <p>The open-air station of the City of Oneness · tap anything that glows</p>
+  <span class="sp"></span>
+  <a class="btn" href="host.html" style="pointer-events:auto">Host deck</a>
+  <button id="divineBtn" aria-pressed="false">▶ Play DIVINE</button>
+  <button id="vrBtn" hidden>Enter VR</button>
+</div>
+<div class="move" aria-label="Walk">
+  <button id="left" aria-label="Turn left">↺</button><button id="fwd" aria-label="Walk forward">▲</button><button id="right" aria-label="Turn right">↻</button>
+</div>
+<div class="hint">Drag to look. Arrow keys or W/A/S/D to walk. Glowing doors are portals.</div>
+<div class="loading" id="loading">Arriving at BabaShakka Land…</div>
+
+<style>
+.ring{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:radial-gradient(60% 60% at 50% 45%,#2b1846f2,#0c0912f7)}
+.ring.on{display:grid}
+.ring .box{text-align:center;padding:24px;max-width:520px}
+.ring .pulse{width:150px;height:150px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1209;font:900 30px/1 "Big Shoulders Display",sans-serif;box-shadow:0 0 0 0 #e2bb6599;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #e2bb6599}70%{box-shadow:0 0 0 38px #e2bb6500}100%{box-shadow:0 0 0 0 #e2bb6500}}
+.ring h2{font:900 clamp(30px,6vw,46px)/1.05 "Big Shoulders Display",sans-serif;color:var(--gold);margin:0 0 6px}
+.ring p{color:#e9e0d0;margin:0 0 20px;font-size:17px}
+.ring .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.ring .ans{background:var(--gold);color:#1a1209;border-color:var(--gold);min-width:150px;justify-content:center;font-size:17px}
+.ring small{display:block;margin-top:14px;color:var(--mute);font-size:13px}
+</style>
+<div class="ring" id="ring" role="alertdialog" aria-labelledby="ringTitle" aria-describedby="ringText">
+  <div class="box">
+    <div class="pulse">LIVE</div>
+    <h2 id="ringTitle">Live now</h2>
+    <p id="ringText"></p>
+    <div class="acts"><button class="ans" id="ringAnswer">Answer · join</button><button id="ringLater">Not now</button></div>
+    <small id="ringNote">Ringing with DIVINE</small>
+  </div>
+</div>
+<audio id="ringAudio" src="media/divine-ring.mp3" loop preload="auto"></audio>
+
+<style>
+.card{position:fixed;inset:auto 0 0 0;max-height:80vh;overflow:auto;background:#120e19f7;border-top:1px solid var(--gold);padding:18px max(4vw,16px) 22px;transform:translateY(105%);transition:transform .35s ease;z-index:4}
+.card.open{transform:none}
+.card .row{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;max-width:1100px;margin:0 auto}
+.card img,.card video,.card iframe{width:100%;border-radius:10px;background:#000;display:block;border:0}
+.card iframe{aspect-ratio:16/9}
+.card h2{font:900 34px/1.05 "Big Shoulders Display",sans-serif;color:var(--gold);margin:0 0 4px}
+.card .sub{color:var(--mute);font-size:14px;margin:0 0 10px}
+.card .tag{display:inline-block;font-size:12px;font-weight:600;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.card .txt{white-space:pre-line;color:#ece3d3;font-size:15px;max-width:68ch}
+.card .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.card .x{position:absolute;right:12px;top:10px}
+@media(max-width:640px){.card .row{grid-template-columns:minmax(0,1fr)}.card h2{font-size:28px}}
+</style>
+<div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="cTitle">
+  <button class="x" id="cClose" aria-label="Close">✕</button>
+  <div class="row">
+    <div id="cMedia"></div>
+    <div>
+      <span class="tag" id="cTag"></span>
+      <h2 id="cTitle"></h2>
+      <p class="sub" id="cSub"></p>
+      <div class="txt" id="cText"></div>
+      <div class="acts" id="cActs"></div>
+    </div>
+  </div>
+</div>
+<audio id="divine" src="media/divine.mp3" loop preload="none"></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+{
+// ---------- settings Baba can change ----------
+const STREAM_URL="";                                   // movie-night stream: a YouTube or Twitch link; empty = no screening live
+const APP_URL="https://cityofoneness.com";
+const ROOM=slug=>APP_URL+"/rooms/"+slug;
+const LIVE_FEED="live.json";                           // list of rooms that are live right now; checked every 20 seconds
+const LIVE_ROOMS={cypher:{name:"The Cypher",url:ROOM("the-cypher"),spot:"CYPHER"},superfamily:{name:"SuperFamily",url:ROOM("superfamily"),spot:"SUPERFAMILY"},daphnee:{name:"Daphnee's room",url:ROOM("daphnee"),spot:"DAPHNEE"},screen:{name:"the Community Screen",url:"",spot:"SCREEN"}};
+
+// ---------- what lives in the plaza (access: open, members, holders) ----------
+const SPOTS=[
+ {id:"SCREEN",access:"open",kind:"screen",x:0,z:-11,ry:0,w:9,h:5.06,y:3.6,title:"Community Screen",sub:"Movie nights, watch parties and live events",img:"media/enlaketch.jpg"},
+ {id:"MARKET",access:"open",kind:"stall",x:-8,z:-3,ry:Math.PI/2,w:3.2,h:2.2,y:2,title:"Abundantly.U Marketplace",sub:"BTCLE Urbanwear · Drop 01",img:"media/urbanwear-drop01.jpg",text:"Six avatar pieces: the Phoenix Fitted Cap, Soul Roll Bucket Hat, Oneness Shades, En Lak'ech Chain, Black Phoenix Puffer Vest and the Black Phoenix Wings. Exchange creates abundance.",links:[["Try the Phoenix Wings","wings.html"]]},
+ {id:"WINGS",access:"open",kind:"stall",x:-8,z:2,ry:Math.PI/2,w:3.2,h:2.2,y:2,title:"Black Phoenix Wings",sub:"Move fast and the wings roar",img:"media/wings-poster.jpg",text:"Swing, spin and watch the fire answer. The live demo runs in your browser and on Quest.",links:[["Step in","wings.html"]]},
+ {id:"DAPHNEE",access:"open",kind:"kiosk",x:7.5,z:-3,ry:-Math.PI/2,w:2.2,h:2.2,y:2.1,title:"Daphnee · AI host",sub:"Your guide to the City of Oneness",video:"media/daphnee-loop.mp4",text:"Wha' going on, family! Ah is Daphnee, your AI host. Ah is AI, yes, but di love real. Members can talk with me in mih room inside the Life Matters app.",links:[["Talk to Daphnee (members)",ROOM("daphnee")]]},
+ {id:"BILLBOARD-1",access:"open",kind:"billboard",x:-12,z:-12,ry:Math.PI/4,w:3.4,h:6,y:5,title:"Featured artist",sub:"Reel billboard",img:"media/enlaketch.jpg",text:"This billboard rotates featured artist reels. Artists from Soul Roll Sessions and the Messengers' Lounge go up here first."},
+ {id:"BILLBOARD-2",access:"open",kind:"billboard",x:12,z:-12,ry:-Math.PI/4,w:3.4,h:6,y:5,title:"Next real-world event",sub:"See you on the block",img:"media/urbanwear-drop01.jpg",text:"Flyers for real-world gatherings go up here: Soul Roll Sessions, Symbiotic Cyphers and the January 18 launch at The Pivot Center."},
+ {id:"RAILCAR",access:"open",kind:"door",x:0,z:9,ry:Math.PI,title:"The Railcar",sub:"gallery & portal",url:"index.html"},
+ {id:"CYPHER",access:"members",kind:"door",x:-5,z:9,ry:Math.PI,title:"The Cypher",sub:"members · voice room",url:ROOM("the-cypher"),text:"Symbiotic Cyphers, DJ sets and open mic. The room opens in the Life Matters app; members get in through the app's invitation."},
+ {id:"SUPERFAMILY",access:"members",kind:"door",x:5,z:9,ry:Math.PI,title:"SuperFamily",sub:"members · breakout rooms",url:ROOM("superfamily"),text:"Chosen family, peer support and mutual aid. Private rooms inside the Life Matters app, for invited members only."},
+ {id:"LOUNGE",access:"holders",kind:"door",x:10,z:6,ry:-Math.PI*0.75,title:"ENLAKETCH Lounge",sub:"holders · coming soon",url:"",text:"A lounge for people who hold ENLAKETCH, the key to the halls of the City of Oneness. Wallet check-in is coming in a later phase."}
+];
+const ACCESS={open:"Open to all",members:"Members · Life Matters app",holders:"ENLAKETCH holders · coming soon"};
+
+const loading=document.getElementById('loading');
+if(!window.THREE){loading.textContent='The 3D engine could not load. Check your connection and reload.';}
+else{
+const T=THREE,host=document.getElementById('world'),$=id=>document.getElementById(id);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.xr.enabled=true;
+host.appendChild(renderer.domElement);
+const scene=new T.Scene();scene.fog=new T.Fog(0x241634,18,55);
+const camera=new T.PerspectiveCamera(66,1,0.05,120);
+const rig=new T.Group();rig.add(camera);scene.add(rig);camera.position.set(0,1.65,0);rig.position.set(0,0,5);
+
+// dusk sky
+{const c=document.createElement('canvas');c.width=16;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#0e0a1c');g.addColorStop(.55,'#3b1f5c');g.addColorStop(.8,'#9a3f6e');g.addColorStop(1,'#e2905a');x.fillStyle=g;x.fillRect(0,0,16,256);
+ const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const sky=new T.Mesh(new T.SphereGeometry(90,32,16),new T.MeshBasicMaterial({map:t,side:T.BackSide,fog:false}));scene.add(sky);}
+scene.add(new T.HemisphereLight(0xd8c4ff,0x2a1830,0.7));
+const sun=new T.DirectionalLight(0xffc49a,0.6);sun.position.set(-10,8,12);scene.add(sun);
+
+const mat=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o));
+const add=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);scene.add(o);return o;};
+// plaza ground, gold ring path, planters, benches, lamp posts
+const ground=add(new T.CircleGeometry(40,64),mat(0x1d1626,{roughness:.95}),0,0,0);ground.rotation.x=-Math.PI/2;
+const ring=add(new T.RingGeometry(6.6,7,96),mat(0xe2bb65,{metalness:.8,roughness:.3,emissive:0x3a2a08}),0,0.01,0);ring.rotation.x=-Math.PI/2;
+const tile=add(new T.CircleGeometry(6.6,64),mat(0x2a1f38,{roughness:.7}),0,0.005,0);tile.rotation.x=-Math.PI/2;
+const gold=mat(0xe2bb65,{metalness:1,roughness:.3});
+const lamps=[];
+for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8,x=Math.cos(a)*9.5,z=Math.sin(a)*9.5;add(new T.CylinderGeometry(0.06,0.08,3.4,10),mat(0x15111c,{metalness:.6}),x,1.7,z);
+  const bulb=add(new T.SphereGeometry(0.22,16,10),new T.MeshStandardMaterial({color:0xffe2a8,emissive:0xffc66b,emissiveIntensity:1.4}),x,3.5,z);lamps.push(bulb);
+  if(i%2===0){const l=new T.PointLight(0xffc77a,0.9,10);l.position.set(x,3.3,z);scene.add(l);}}
+for(const [x,z] of [[-3.5,4],[3.5,4],[-3.5,-5],[3.5,-5]]){add(new T.BoxGeometry(2,0.45,0.6),mat(0x3b2457),x,0.23,z);add(new T.CylinderGeometry(0.5,0.6,0.7,16),mat(0x2a1f38),x+1.4,0.35,z);add(new T.SphereGeometry(0.55,12,10),mat(0x2e7d4a),x+1.4,1.05,z);}
+// skyline: Shakka Thai's box trailers and rail cars at the edge
+const boxM=[mat(0x7d3cc9),mat(0xe4322b),mat(0x2c2538),mat(0x1f6f6a)];
+for(let i=0;i<14;i++){const a=Math.PI*0.15+i/14*Math.PI*1.7,r=22+((i*7)%5),w=4+(i%3)*2,h=3+(i%4)*2.5;const b=add(new T.BoxGeometry(w,h,4),boxM[i%4],Math.cos(a)*r,h/2,Math.sin(a)*r);b.lookAt(0,h/2,0);}
+
+// ---------- the art install: Baba Shakka's original piece wraps the whole landscape ----------
+// One video, mapped 8 times around a 360° ring (radius 30, 18 high) that rises behind the skyline.
+// It ignores the fog so the neon reads from anywhere in the plaza. Tap it to see the piece up close.
+const INSTALL={id:"INSTALL",access:"open",kind:"install",title:"Soul Is Not Reflected by Your Color of Skin",sub:"Original art by Baba Shakka · 360° virtual art install",video:"media/ankh-dope-install.mp4",
+  text:"“Soul is not reflected by your color of skin. It's the illumination of the beauty within.” Baba Shakka's original animated piece (Pepe, Bitcoin, the cassette and the ankh) wraps the whole of BabaShakka Land, so wherever you stand in the plaza you're inside the work.",
+  links:[["FutureTech216","https://futuretech216.com"]]};
+{const R=30,H=18,TILES=8,v=document.createElement('video');
+  v.src=INSTALL.video;v.poster="media/ankh-dope-poster.jpg";v.loop=true;v.muted=true;v.playsInline=true;v.autoplay=true;v.crossOrigin="anonymous";v.setAttribute('playsinline','');
+  const tex=new T.VideoTexture(v);tex.encoding=T.sRGBEncoding;tex.wrapS=T.RepeatWrapping;tex.repeat.set(TILES,1);
+  const geo=new T.CylinderGeometry(R,R,H,128,1,true);geo.scale(-1,1,1); // inside-out so the art reads the right way from the plaza
+  const wall=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex,side:T.FrontSide,fog:false,toneMapped:false}));wall.position.y=H/2-0.4;wall.rotation.y=Math.PI/TILES;scene.add(wall);
+  wall.userData.sp=INSTALL;window.__install=wall;
+  const trim=c=>new T.MeshBasicMaterial({color:c,fog:false,toneMapped:false});
+  const top=new T.Mesh(new T.TorusGeometry(R-0.05,0.18,8,160),trim(0xe2bb65));top.rotation.x=Math.PI/2;top.position.y=H-0.4;scene.add(top);
+  const base=new T.Mesh(new T.TorusGeometry(R-0.05,0.22,8,160),trim(0x7d3cc9));base.rotation.x=Math.PI/2;base.position.y=0.05;scene.add(base);
+  const kick=()=>v.play().catch(()=>{});kick();addEventListener('pointerdown',kick,{once:true});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')kick();});}
+
+// text plates
+function plate(lines,w=1024,h=220,bg='#120e19',fg='#e2bb65'){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+  lines.forEach((t,i)=>{x.font=(i?'600 ':'900 ')+(i?h*0.2:h*0.36)+'px "Big Shoulders Display", Impact, sans-serif';x.fillText(t,w/2,h*(lines.length===1?0.5:(i?0.74:0.36)));});
+  const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;return tx;}
+const loader=new T.TextureLoader();
+const clickables=[];if(window.__install)clickables.push(window.__install);
+function face(sp,mesh){mesh.userData.sp=sp;clickables.push(mesh);}
+function frame(sp){
+  const g=new T.Group();g.position.set(sp.x,0,sp.z);g.rotation.y=sp.ry;scene.add(g);
+  if(sp.kind==='door'){
+    const col=sp.access==='open'?0x6a22c8:sp.access==='members'?0x9a6a12:0x158a32;
+    const d=new T.Mesh(new T.PlaneGeometry(1.5,2.6),new T.MeshBasicMaterial({color:col,side:T.DoubleSide}));d.position.set(0,1.3,0);g.add(d);
+    const fr=new T.Mesh(new T.BoxGeometry(1.7,2.8,0.15),gold);fr.position.set(0,1.38,-0.09);g.add(fr);
+    const s=new T.Mesh(new T.PlaneGeometry(2.4,0.52),new T.MeshBasicMaterial({map:plate([sp.title,sp.sub]),side:T.DoubleSide}));s.position.set(0,3.1,0);g.add(s);
+    face(sp,d);face(sp,s);sp.glow=d;return;}
+  const post=sp.kind==='billboard'?new T.Mesh(new T.CylinderGeometry(0.15,0.2,sp.y-sp.h/2,10),mat(0x15111c,{metalness:.5})):null;
+  if(post){post.position.set(0,(sp.y-sp.h/2)/2,-0.1);g.add(post);}
+  if(sp.kind==='stall'||sp.kind==='kiosk'){const base=new T.Mesh(new T.BoxGeometry(sp.w+0.6,1,0.9),mat(sp.kind==='kiosk'?0x3b2457:0x2a1f38));base.position.set(0,0.5,0.2);g.add(base);
+    const roof=new T.Mesh(new T.BoxGeometry(sp.w+0.9,0.18,1.4),mat(0xe4322b));roof.position.set(0,sp.y+sp.h/2+0.35,0.35);g.add(roof);}
+  const fr=new T.Mesh(new T.BoxGeometry(sp.w+0.16,sp.h+0.16,0.08),gold);fr.position.set(0,sp.y,-0.05);g.add(fr);
+  const m=new T.MeshBasicMaterial({map:plate([sp.title],512,288,'#1a1426','#e2bb65')});
+  const scr=new T.Mesh(new T.PlaneGeometry(sp.w,sp.h),m);scr.position.set(0,sp.y,0.001);g.add(scr);face(sp,scr);
+  if(sp.kind!=='screen'){const lab=new T.Mesh(new T.PlaneGeometry(Math.min(sp.w+0.4,3.2),0.46),new T.MeshBasicMaterial({map:plate([sp.title,'tap to open'])}));lab.position.set(0,sp.y-sp.h/2-0.38,0.01);g.add(lab);face(sp,lab);}
+  else{const lab=new T.Mesh(new T.PlaneGeometry(5,0.62),new T.MeshBasicMaterial({map:plate([sp.title,STREAM_URL?'live now · tap to watch':'next screening soon · tap for details'])}));lab.position.set(0,sp.y+sp.h/2+0.5,0.01);g.add(lab);face(sp,lab);}
+  const fit=(w,h)=>{const a=w/h,ta=sp.w/sp.h;scr.scale.set(a>ta?1:a/ta,a>ta?ta/a:1,1);};
+  if(sp.video){const v=document.createElement('video');v.src=sp.video;v.loop=true;v.muted=true;v.playsInline=true;v.addEventListener('loadeddata',()=>{const t=new T.VideoTexture(v);t.encoding=T.sRGBEncoding;m.map=t;m.needsUpdate=true;fit(v.videoWidth,v.videoHeight);});v.play().catch(()=>{});}
+  else if(sp.img)loader.load(sp.img,t=>{t.encoding=T.sRGBEncoding;m.map=t;m.needsUpdate=true;fit(t.image.width,t.image.height);});
+}
+SPOTS.forEach(frame);
+
+// ---------- cards ----------
+const card=$('card');
+function embedFor(u){try{const url=new URL(u);
+  if(/youtu\.be$/.test(url.hostname))return 'https://www.youtube.com/embed/'+url.pathname.slice(1);
+  if(/youtube\.com$/.test(url.hostname)&&url.searchParams.get('v'))return 'https://www.youtube.com/embed/'+url.searchParams.get('v');
+  if(/twitch\.tv$/.test(url.hostname))return 'https://player.twitch.tv/?channel='+url.pathname.slice(1)+'&parent='+location.hostname;}catch(e){}return '';}
+function open(sp){
+  $('cTag').textContent=ACCESS[sp.access];$('cTitle').textContent=sp.title;$('cSub').textContent=sp.sub||'';
+  const media=$('cMedia');media.textContent='';
+  const acts=$('cActs');acts.textContent='';
+  const link=(t,u)=>{const a=document.createElement('a');a.className='btn';a.href=u;a.textContent=t;a.rel='noopener';acts.appendChild(a);};
+  let text=sp.text||'';
+  if(sp.kind==='screen'){
+    const em=STREAM_URL&&embedFor(STREAM_URL);
+    if(em){const f=document.createElement('iframe');f.src=em;f.allow='autoplay; fullscreen';f.title='Community Screen stream';media.appendChild(f);text='The Community Screen is live. Pull up a bench.';link('Open the stream',STREAM_URL);}
+    else{const i=document.createElement('img');i.src=sp.img;i.alt='';media.appendChild(i);text='No screening is live right now. Movie nights, watch parties and livestreamed real-world events play here. Members hear about the next one first in the Life Matters app.';link('Life Matters app',APP_URL);}
+  }else if(sp.video){const v=document.createElement('video');v.src=sp.video;v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;media.appendChild(v);}
+  else if(sp.img){const i=document.createElement('img');i.src=sp.img;i.alt=sp.title;media.appendChild(i);}
+  if(sp.kind==='door'){
+    if(sp.access==='open'){location.href=sp.url;return;}
+    if(sp.url)link(sp.access==='members'?'Open in the Life Matters app':'Enter',sp.url);
+  }
+  (sp.links||[]).forEach(l=>link(l[0],l[1]));
+  $('cText').textContent=text;card.classList.add('open');
+}
+$('cClose').onclick=()=>{card.classList.remove('open');$('cMedia').textContent='';};
+
+// ---------- DIVINE ----------
+const divine=$('divine'),dBtn=$('divineBtn');
+const setD=on=>{dBtn.setAttribute('aria-pressed',on);dBtn.textContent=on?'❚❚ DIVINE':'▶ Play DIVINE';};
+dBtn.onclick=()=>{if(divine.paused)divine.play().then(()=>setD(true)).catch(()=>setD(false));else{divine.pause();setD(false);}};
+
+// ---------- moving ----------
+let yaw=0,pitch=-0.03,drag=null,moved=0,vx=0;const keys={};
+const look=()=>camera.rotation.set(pitch,yaw,0,'YXZ');look();
+host.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;host.setPointerCapture(e.pointerId);});
+host.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*0.004;pitch=Math.max(-0.9,Math.min(0.9,pitch-dy*0.003));drag={x:e.clientX,y:e.clientY};look();});
+const ray=new T.Raycaster(),ptr=new T.Vector2();
+host.addEventListener('pointerup',e=>{const tap=moved<8;drag=null;if(!tap)return;const r=host.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(clickables)[0];if(hit&&(hit.distance<16||hit.object.userData.sp.kind==="install"))open(hit.object.userData.sp);});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Escape')$('cClose').click();});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+const hold=(id,fn)=>{const b=$(id);let t=null;b.addEventListener('pointerdown',e=>{e.preventDefault();fn();t=setInterval(fn,50);});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(t)));};
+hold('fwd',()=>{vx=1;});hold('left',()=>{yaw+=0.06;look();});hold('right',()=>{yaw-=0.06;look();});
+
+// ---------- deep links: #screen, #market, #wings, #daphnee, #cypher, #superfamily, #lounge ----------
+function goTo(id){const sp=SPOTS.find(s=>s.id===id);if(!sp)return;const d=sp.kind==='screen'?7:sp.kind==='billboard'?7:3.2;
+  const nx=sp.x+Math.sin(sp.ry)*d,nz=sp.z+Math.cos(sp.ry)*d;rig.position.set(nx,0,nz);yaw=sp.ry;pitch=sp.kind==='billboard'?0.25:sp.kind==='screen'?0.12:0;look();setTimeout(()=>open(sp),400);}
+const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1)).toUpperCase();if(h==='INSTALL'){open(INSTALL);return;}if(h&&!h.startsWith('LIVE-'))goTo(h);};
+addEventListener('hashchange',fromHash);setTimeout(fromHash,300);
+
+// ---------- LIVE invites: a host's link or the live feed rings DIVINE ----------
+const ringEl=$('ring'),ringAudio=$('ringAudio');let ringing=null;
+function ringFor(roomId,hostName){const r=LIVE_ROOMS[roomId];if(!r)return;ringing={id:roomId,...r};
+  $('ringText').textContent=(hostName||'A host')+' just opened '+r.name+'. Come through.';
+  ringEl.classList.add('on');$('ringAnswer').focus();
+  ringAudio.currentTime=0;ringAudio.play().then(()=>{$('ringNote').textContent='Ringing with DIVINE';}).catch(()=>{$('ringNote').textContent='Tap Answer to join. Your browser holds sound until you tap.';});}
+function stopRing(){ringEl.classList.remove('on');ringAudio.pause();}
+$('ringLater').onclick=()=>{stopRing();ringing=null;};
+$('ringAnswer').onclick=()=>{const r=ringing;stopRing();ringing=null;if(!r)return;
+  if(r.url){location.href=r.url;return;}const sp=SPOTS.find(x=>x.id===r.spot);if(sp)goTo(sp.id);};
+const params=new URLSearchParams(location.search);
+const inviteFromHash=()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();const m=h.match(/^live-([a-z]+)$/);if(m){ringFor(m[1],params.get('host'));return true;}return false;};
+addEventListener('hashchange',inviteFromHash);setTimeout(inviteFromHash,500);
+let seen={};try{seen=JSON.parse(sessionStorage.getItem('liveSeen')||'{}');}catch(e){}
+async function checkLive(){try{const r=await fetch(LIVE_FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  (j.live||[]).forEach(l=>{const key=l.room+'@'+(l.started||'');if(seen[key]||!LIVE_ROOMS[l.room])return;seen[key]=1;try{sessionStorage.setItem('liveSeen',JSON.stringify(seen));}catch(e){}if(!ringEl.classList.contains('on'))ringFor(l.room,l.host);});}catch(e){}}
+setTimeout(checkLive,1500);setInterval(checkLive,20000);
+
+// ---------- VR ----------
+const vrBtn=$('vrBtn');
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)vrBtn.hidden=false;}).catch(()=>{});
+vrBtn.onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);camera.position.set(0,0,0);
+  [0,1].forEach(i=>{const c=renderer.xr.getController(i);rig.add(c);c.addEventListener('selectstart',()=>c.userData.walk=true);c.addEventListener('selectend',()=>c.userData.walk=false);});
+  s.addEventListener('end',()=>camera.position.set(0,1.65,0));}catch(err){vrBtn.textContent='VR blocked here';}};
+
+// ---------- loop ----------
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<600?78:66;camera.updateProjectionMatrix();}
+addEventListener('resize',size);size();
+const clock=new T.Clock(),dir=new T.Vector3();
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  if(keys['arrowup']||keys['w'])vx=1;if(keys['arrowdown']||keys['s'])vx=-1;
+  if(keys['arrowleft']||keys['a']){yaw+=dt*1.6;look();}if(keys['arrowright']||keys['d']){yaw-=dt*1.6;look();}
+  if(renderer.xr.isPresenting){[0,1].forEach(i=>{if(renderer.xr.getController(i).userData.walk)vx=1;});}
+  if(vx){camera.getWorldDirection(dir);dir.y=0;dir.normalize();const st=vx*dt*3.2;rig.position.x+=dir.x*st;rig.position.z+=dir.z*st;
+    const r=Math.hypot(rig.position.x,rig.position.z);if(r>16){rig.position.x*=16/r;rig.position.z*=16/r;}vx*=0.6;if(Math.abs(vx)<0.05)vx=0;}
+  SPOTS.forEach((sp,i)=>{if(sp.glow){if(!sp.base)sp.base=sp.glow.material.color.clone();sp.glow.material.color.copy(sp.base).multiplyScalar(0.8+0.35*Math.sin(t*2+i));}});
+  lamps.forEach((l,i)=>l.material.emissiveIntensity=1.2+0.2*Math.sin(t*3+i));
+  renderer.render(scene,camera);
+});
+loading.remove();
+}
+}
+</script>
+</body>
+</html>

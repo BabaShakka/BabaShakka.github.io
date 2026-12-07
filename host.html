@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phoenix-216 · Host Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: backstage at the cypher, tactile, a little analog
+   IDEA: a 90s hardware sampler sitting under a stadium jumbotron
+   PICTURE: the jumbotron on top; below it the deck: amber LCD, 4x4 rubber pads, transport, step LEDs
+   COLOUR and TYPE: warm grey chassis, amber LCD, BTCLE gold, signal red; Big Shoulders, Inter, VT323 for the LCD
+   LAYOUT: jumbotron full width, then deck: pads left, LCD/controls right; Go LIVE strip at the bottom */
+:root{color-scheme:dark;--bg:#0c0912;--ink:#f6efe2;--mute:#b3a792;--gold:#e2bb65;--red:#e4322b;--chassis:#b9b2a6;--chassis2:#9e978b;--line:#2c2538;--lcd:#1d1a0c;--amber:#ffb84a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:16px max(3vw,14px) 8px}
+.top h1{font:900 clamp(28px,4vw,42px)/1 "Big Shoulders Display",Impact,sans-serif;margin:0;color:var(--gold)}
+.top p{margin:0;color:var(--mute);font-size:14px}
+.jumbo{position:relative;margin:0 auto;aspect-ratio:16/9;width:min(calc(100vw - 2*max(3vw,14px)),calc(56vh*16/9));background:#000;border:6px solid #1b1622;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #e2bb6544,0 20px 60px #0008}
+.jumbo canvas,.jumbo video,.jumbo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.jumbo .scene{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:5%;font:900 clamp(28px,7vw,96px)/1 "Big Shoulders Display",Impact,sans-serif;color:var(--gold);text-shadow:0 0 30px #e2bb6588;pointer-events:none}
+.jumbo .scene:not(:empty){background:radial-gradient(70% 60% at 50% 50%,#07050bd9,#07050b66)}
+.jumbo .live{position:absolute;top:12px;left:12px;background:var(--red);color:#fff;font:800 14px Inter,sans-serif;padding:4px 10px;border-radius:6px;display:none}
+.jumbo .live.on{display:block;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.4}}
+.jumbo .fs{position:absolute;right:10px;bottom:10px}
+</style>
+<header class="top">
+  <h1>Phoenix-216</h1>
+  <p>Host deck for BabaShakka Land · pads, loops, FX and clips on the jumbotron · ring the room with DIVINE</p>
+</header>
+<div class="jumbo" id="jumbo">
+  <canvas id="viz"></canvas>
+  <div class="scene" id="scene"></div>
+  <span class="live" id="liveTag">● LIVE</span>
+  <button class="fs" id="fsBtn">Full screen</button>
+</div>
+
+<style>
+.deck{margin:16px max(3vw,14px) 0;background:linear-gradient(180deg,var(--chassis),var(--chassis2));border-radius:16px;padding:18px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;box-shadow:inset 0 2px 0 #fff6,0 14px 40px #0009;color:#1d1a16}
+@media(max-width:860px){.deck{grid-template-columns:minmax(0,1fr)}}
+.brand{font:900 22px/1 "Big Shoulders Display",sans-serif;letter-spacing:.04em;color:#2a2620;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
+.brand small{font:600 12px Inter,sans-serif;color:#4a443b}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pad{aspect-ratio:1;border-radius:10px;border:0;background:linear-gradient(180deg,#5c5650,#3e3a35);box-shadow:inset 0 -4px 0 #0005,inset 0 2px 0 #fff2,0 3px 0 #0006;color:#efe6d6;font:600 12px Inter,sans-serif;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:8px;cursor:pointer;touch-action:manipulation;text-align:left;user-select:none;min-height:64px}
+.pad .k{font:400 18px VT323,monospace;color:#c9bfae}
+.pad.hit{background:linear-gradient(180deg,#f0c86e,#c99a3a);color:#1a1209;transform:translateY(2px);box-shadow:inset 0 -2px 0 #0004,0 1px 0 #0006}
+.pad.hit .k{color:#3a2a08}
+.pad.sel{outline:3px solid var(--red);outline-offset:2px}
+.pad.looping{box-shadow:0 0 0 3px var(--gold),inset 0 -4px 0 #0005}
+.pad.empty{opacity:.55}
+.lcd{background:var(--lcd);border-radius:8px;padding:10px 12px;font:400 22px/1.15 VT323,monospace;color:var(--amber);box-shadow:inset 0 3px 8px #000c;min-height:96px;text-shadow:0 0 6px #ffb84a66}
+.lcd .row{display:flex;justify-content:space-between;gap:10px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.ctl button,.ctl label.btn{font:700 13px Inter,sans-serif;background:#2b2722;color:#efe6d6;border:0;border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer;box-shadow:0 3px 0 #0007;display:inline-flex;align-items:center;gap:6px}
+.ctl button:active{transform:translateY(2px);box-shadow:0 1px 0 #0007}
+.ctl button[aria-pressed=true]{background:var(--gold);color:#1a1209}
+#recBtn[aria-pressed=true]{background:var(--red);color:#fff}
+.ctl input[type=number]{width:84px;font:400 22px VT323,monospace;background:var(--lcd);color:var(--amber);border:0;border-radius:6px;min-height:44px;padding:0 8px}
+.ctl label.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.banks{display:flex;gap:6px}
+.banks button{min-width:44px;justify-content:center}
+.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px;margin-top:12px}
+.step{aspect-ratio:1;border-radius:4px;border:0;background:#4a453e;cursor:pointer;min-height:22px;padding:0}
+.step.on{background:var(--red);box-shadow:0 0 8px #e4322b}
+.step.beat{outline:1px solid #2a2620}
+.step.now{box-shadow:0 0 0 2px var(--gold)}
+.small{font-size:12px;color:#3a352d;margin-top:8px}
+button:focus-visible,label.btn:focus-within,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+</style>
+<section class="deck" aria-label="Phoenix-216 deck">
+  <div>
+    <div class="brand">PHOENIX-216 <small>BabaShakka Land · Life Matters Entertainment</small></div>
+    <div class="pads" id="pads"></div>
+    <p class="small">Keys: 1 2 3 4 · Q W E R · A S D F · Z X C V. Drop an audio file, video or image on any pad to load your own.</p>
+  </div>
+  <div>
+    <div class="lcd" aria-live="polite">
+      <div class="row"><span id="lcdBank">BANK A · DRUMS</span><span id="lcdBpm">88.0 BPM</span></div>
+      <div class="row"><span id="lcdPad">PAD 01 · KICK</span><span id="lcdMode">ONE-SHOT</span></div>
+      <div class="row"><span id="lcdMsg">READY</span><span id="lcdStep">--/16</span></div>
+    </div>
+    <div class="ctl">
+      <div class="banks" role="group" aria-label="Banks">
+        <button data-bank="0" aria-pressed="true">A</button><button data-bank="1" aria-pressed="false">B</button><button data-bank="2" aria-pressed="false">C</button><button data-bank="3" aria-pressed="false">D</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <button id="playBtn" aria-pressed="false">▶ PLAY</button>
+      <button id="stopBtn">■ STOP</button>
+      <button id="recBtn" aria-pressed="false">● REC</button>
+      <label for="bpm" style="font:700 13px Inter">BPM</label><input id="bpm" type="number" min="60" max="180" step="0.5" value="87.75">
+      <button id="clearBtn">CLEAR PAD</button>
+    </div>
+    <div class="steps" id="steps" aria-label="16 steps for the selected pad"></div>
+    <div class="ctl">
+      <label class="btn">LOAD ON PAD<input type="file" id="loadFile" accept="audio/*,video/*,image/*"></label>
+      <button id="modeBtn">MODE</button>
+      <button id="vol" aria-label="Master volume">VOL 80</button>
+    </div>
+    <p class="small">Select a pad, tap steps to program it, press PLAY. Hold REC while playing to record pad hits in time. Loops in bank C start on the next bar and keep going until you tap them again.</p>
+  </div>
+</section>
+
+<style>
+.golive{margin:16px max(3vw,14px) 34px;background:#161120;border:1px solid var(--gold);border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+@media(max-width:760px){.golive{grid-template-columns:minmax(0,1fr)}}
+.golive h2{font:900 28px/1.05 "Big Shoulders Display",sans-serif;color:var(--gold);margin:0 0 4px}
+.golive p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.golive .f{display:flex;flex-wrap:wrap;gap:8px}
+.golive select,.golive input{font:16px Inter,sans-serif;color:var(--ink);background:#0f0b16;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;flex:1 1 160px}
+.golive button,.golive a{font:600 15px Inter,sans-serif;color:var(--ink);background:#241c31;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.golive .go{background:var(--red);border-color:var(--red);color:#fff}
+.golive .link{word-break:break-all;font-size:13px;color:#e9e0d0;background:#0f0b16;border-radius:8px;padding:8px;margin:10px 0}
+.qr{background:#fff;border-radius:10px;padding:10px;min-width:160px;min-height:160px;display:grid;place-items:center;color:#555;font-size:13px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.note code{color:#e9e0d0}
+</style>
+<section class="golive" aria-labelledby="glTitle">
+  <div>
+    <h2 id="glTitle">Go LIVE · ring the room</h2>
+    <p>Open your room, then send the invite. Everyone who taps it hears the DIVINE ring and gets one button straight in. The jumbotron flips to LIVE.</p>
+    <div class="f">
+      <select id="room" aria-label="Room"><option value="cypher">The Cypher</option><option value="superfamily">SuperFamily</option><option value="daphnee">Daphnee's room</option><option value="screen">Community Screen</option></select>
+      <input id="host" value="Baba Shakka" aria-label="Host name" autocomplete="name">
+      <input id="msg" placeholder="Cypher's open. Bring a verse." aria-label="Message">
+      <button class="go" id="goLive">● GO LIVE</button>
+    </div>
+    <div class="link" id="iLink">Your invite link appears here.</div>
+    <div class="f"><button id="copyLink">Copy link</button><button id="copyText">Copy text message</button><a id="tryIt" href="land.html">Test the ring</a><button id="endLive">End LIVE</button></div>
+    <p class="note" id="copied"></p>
+    <p class="note">To ring everyone already inside BabaShakka Land, add your room to <code>live.json</code> and remove it when you close. Capture this page in OBS and stream it, and the jumbotron shows on the station's Community Screen for everyone.</p>
+  </div>
+  <div class="qr" id="qr">QR appears here</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+// ---------- audio engine ----------
+let ac=null,master=null,analyser=null;
+function audio(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.8;analyser=ac.createAnalyser();analyser.fftSize=256;master.connect(analyser);analyser.connect(ac.destination);buildSynthKit();}if(ac.state==='suspended')ac.resume();return ac;}
+function buf(sec,fn){const sr=ac.sampleRate,n=Math.floor(sr*sec),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=fn(i/sr,i,sr);return b;}
+const rnd=()=>Math.random()*2-1;
+function buildSynthKit(){
+  let p=0;const S={};
+  S.kick=buf(.6,t=>{p+=2*Math.PI*(45+110*Math.exp(-t*28))/ac.sampleRate;return Math.sin(p)*Math.exp(-t*7);});
+  S.snare=buf(.35,t=>(rnd()*.7*Math.exp(-t*16))+Math.sin(2*Math.PI*190*t)*.45*Math.exp(-t*22));
+  let h=0;S.hat=buf(.09,t=>{const n=rnd();const o=n-h;h=n;return o*.6*Math.exp(-t*60);});
+  S.openhat=buf(.4,t=>{const n=rnd();const o=n-h;h=n;return o*.45*Math.exp(-t*9);});
+  S.clap=buf(.35,t=>{const env=(t<.01||(t>.02&&t<.03)||(t>.04&&t<.05))?1:Math.exp(-(t-.05)*18);return rnd()*.6*env;});
+  S.rim=buf(.08,t=>Math.sin(2*Math.PI*820*t)*Math.exp(-t*70)*.7);
+  let tp=0;S.tom=buf(.5,t=>{tp+=2*Math.PI*(90+70*Math.exp(-t*12))/ac.sampleRate;return Math.sin(tp)*Math.exp(-t*7)*.8;});
+  let bp=0;S.bass=buf(1.4,t=>{bp+=2*Math.PI*(55+30*Math.exp(-t*30))/ac.sampleRate;return Math.tanh(Math.sin(bp)*2)*.7*Math.exp(-t*1.6);});
+  S.horn=buf(1.3,t=>{const v=Math.sin(2*Math.PI*6*t)*6;const s=x=>((x%1)*2-1);const pulse=(t%0.33)<0.26?1:0.15;return (s((480+v)*t)+s((600+v)*t)+s((720+v)*t))*.18*pulse*Math.min(1,t*30)*Math.exp(-Math.max(0,t-1)*8);});
+  let rp=0;S.riser=buf(2.4,t=>{rp+=2*Math.PI*(200*Math.pow(10,t/2.4))/ac.sampleRate;return (Math.sin(rp)*.35+rnd()*.25*(t/2.4))*Math.min(1,t)*(t<2.3?1:0);});
+  let lp=0;S.laser=buf(.35,t=>{lp+=2*Math.PI*(2400*Math.exp(-t*9)+120)/ac.sampleRate;return Math.sin(lp)*.5*Math.exp(-t*5);});
+  S.siren=buf(1.6,t=>Math.sin(2*Math.PI*((t%0.4)<0.2?960:770)*t)*.35);
+  S.impact=buf(1.4,t=>{const s=Math.sin(2*Math.PI*(40+40*Math.exp(-t*6))*t)*Math.exp(-t*3)*.8;return s+rnd()*.35*Math.exp(-t*10);});
+  synth=S;applyBuffers();
+}
+let synth={};
+const fileBuf={};
+async function loadUrl(url){if(fileBuf[url])return fileBuf[url];const r=await fetch(url);const a=await r.arrayBuffer();const b=await audio().decodeAudioData(a);fileBuf[url]=b;return b;}
+
+// ---------- the 4 banks of 16 pads ----------
+const KEYS=['1','2','3','4','q','w','e','r','a','s','d','f','z','x','c','v'];
+const BANK_NAMES=['DRUMS','SOUND FX','DIVINE LOOPS','CLIPS & JUMBOTRON'];
+function P(name,o){return Object.assign({name,mode:'one-shot'},o);}
+const banks=[
+ [P('KICK',{syn:'kick'}),P('SNARE',{syn:'snare'}),P('CLAP',{syn:'clap'}),P('HAT',{syn:'hat'}),P('OPEN HAT',{syn:'openhat'}),P('RIM',{syn:'rim'}),P('TOM',{syn:'tom'}),P('808 BASS',{syn:'bass'}),P('KICK 2',{syn:'kick',rate:.85}),P('SNARE 2',{syn:'snare',rate:1.2}),P('CLAP 2',{syn:'clap',rate:.8}),P('HAT 2',{syn:'hat',rate:1.4}),P('PERC',{syn:'rim',rate:.6}),P('TOM LOW',{syn:'tom',rate:.7}),P('BASS LOW',{syn:'bass',rate:.75}),P('KICK HARD',{syn:'kick',rate:1.15})],
+ [P('AIR HORN',{syn:'horn'}),P('RISER',{syn:'riser'}),P('LASER',{syn:'laser'}),P('SIREN',{syn:'siren'}),P('IMPACT',{syn:'impact'}),P('DIVINE RING',{url:'media/divine-ring.mp3'}),P('REWIND',{url:'media/kit/divine-chop-3.mp3',reverse:true}),P('SCRATCH',{url:'media/kit/divine-chop-5.mp3',scratch:true}),P('HORN LOW',{syn:'horn',rate:.75}),P('LASER UP',{syn:'laser',rate:1.6}),P('DROP',{syn:'impact',rate:.6}),P('RING STAB',{url:'media/divine-ring.mp3',cut:.9}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{})],
+ [1,2,3,4,5,6,7,8].map(i=>P('DIVINE '+i,{url:'media/kit/divine-chop-'+i+'.mp3',mode:'loop'})).concat([P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{})]),
+ [P('EN LAK ETCH',{media:'media/enlaketch.jpg'}),P('PORTAL CLIP',{media:'media/enlaketch-portal.mp4'}),P('DAPHNEE',{media:'media/daphnee-loop.mp4'}),P('PHOENIX WINGS',{media:'media/wings-poster.jpg'}),P('URBANWEAR',{media:'media/urbanwear-drop01.jpg'}),P('LIVE NOW',{scene:'LIVE NOW'}),P('WELCOME',{scene:'WELCOME TO BABASHAKKA LAND'}),P('ABUNDANCE',{scene:'EXCHANGE CREATES ABUNDANCE'}),P("EN LAK'ECH",{scene:"EN LAK'ECH · I AM ANOTHER YOU"}),P('VISUALIZER',{scene:''}),P('BLACKOUT',{blackout:true}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{}),P('EMPTY',{})]
+];
+let bank=0,sel=0;
+function isEmpty(p){return !(p.syn||p.url||p.buffer||p.media||p.scene!==undefined||p.blackout||p.fileMedia);}
+function applyBuffers(){banks.forEach(b=>b.forEach(p=>{if(p.syn)p.buffer=synth[p.syn];}));}
+
+// ---------- jumbotron ----------
+const jumbo=$('jumbo'),scene=$('scene'),viz=$('viz');let mediaEl=null;
+function clearMedia(){if(mediaEl){mediaEl.remove();mediaEl=null;}}
+function showMedia(src,isVideo){clearMedia();scene.textContent='';const el=document.createElement(isVideo?'video':'img');el.src=src;if(isVideo){el.loop=true;el.muted=true;el.playsInline=true;el.autoplay=true;el.play().catch(()=>{});}jumbo.insertBefore(el,scene);mediaEl=el;}
+function showScene(text){clearMedia();scene.textContent=text;}
+function blackout(){clearMedia();scene.textContent='';jumbo.dataset.black='1';}
+const vctx=viz.getContext('2d');
+function drawViz(){requestAnimationFrame(drawViz);const w=viz.width=viz.clientWidth*devicePixelRatio,h=viz.height=viz.clientHeight*devicePixelRatio;vctx.fillStyle='#07050b';vctx.fillRect(0,0,w,h);
+  if(jumbo.dataset.black==='1'||!analyser)return;const d=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(d);const n=48,bw=w/n;
+  for(let i=0;i<n;i++){const v=d[Math.floor(i*d.length/n/1.4)]/255;const bh=v*h*.85;const g=vctx.createLinearGradient(0,h,0,h-bh);g.addColorStop(0,'#7d3cc9');g.addColorStop(.6,'#e2bb65');g.addColorStop(1,'#fff3c4');vctx.fillStyle=g;vctx.fillRect(i*bw+bw*.15,h-bh,bw*.7,bh);}}
+drawViz();
+$('fsBtn').onclick=()=>{try{(jumbo.requestFullscreen||jumbo.webkitRequestFullscreen).call(jumbo);}catch(e){}};
+
+// ---------- playing pads ----------
+const loops={};
+function nextBarTime(){const bpm=getBpm(),bar=4*60/bpm;if(!playing)return ac.currentTime+0.02;const since=ac.currentTime-startTime;return startTime+Math.ceil(since/bar+0.001)*bar;}
+async function trigger(i,when){
+  const p=banks[bank][i];const el=padEls[i];flash(el);showPad(i);
+  if(p.blackout){blackout();return;}
+  delete jumbo.dataset.black;
+  if(p.fileMedia){showMedia(p.fileMedia,p.fileIsVideo);return;}
+  if(p.media){showMedia(p.media,/\.mp4$/.test(p.media));return;}
+  if(p.scene!==undefined){showScene(p.scene);return;}
+  if(!p.buffer&&p.url){try{p.buffer=await loadUrl(p.url);if(p.reverse){const b=p.buffer,r=ac.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),d=r.getChannelData(c);for(let k=0;k<s.length;k++)d[k]=s[s.length-1-k];}p.buffer=r;}}catch(e){lcdMsg('LOAD FAILED');return;}}
+  if(!p.buffer){lcdMsg('EMPTY PAD');return;}
+  const key=bank+':'+i;
+  if(p.mode==='loop'){if(loops[key]){loops[key].stop(ac.currentTime+0.01);delete loops[key];el.classList.remove('looping');lcdMsg('LOOP OFF');return;}
+    const s=ac.createBufferSource();s.buffer=p.buffer;s.loop=true;s.playbackRate.value=getBpm()/87.75;s.connect(master);s.start(when||nextBarTime());loops[key]=s;el.classList.add('looping');lcdMsg('LOOP ON · NEXT BAR');return;}
+  const s=ac.createBufferSource();s.buffer=p.buffer;s.playbackRate.value=p.rate||1;const g=ac.createGain();g.gain.value=1;s.connect(g);g.connect(master);
+  const t=when||ac.currentTime;
+  if(p.scratch){[1,-1,1.4,.6,1].forEach((r,k)=>s.playbackRate.setValueAtTime(Math.abs(r),t+k*0.07));s.start(t,1.2,0.4);return;}
+  if(p.cut){s.start(t,0,p.cut);return;}
+  s.start(t);
+  if(recording&&playing&&bank<2){const st=stepAt(ac.currentTime);pattern(bank,i)[st]=1;renderSteps();save();}
+}
+function flash(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110);}
+
+// ---------- sequencer ----------
+let playing=false,recording=false,startTime=0,nextStepTime=0,stepIdx=0,timer=null;
+let patterns={};
+function pattern(b,i){const k=b+':'+i;if(!patterns[k])patterns[k]=Array(16).fill(0);return patterns[k];}
+const getBpm=()=>Math.min(180,Math.max(60,parseFloat($('bpm').value)||87.75));
+const stepDur=()=>60/getBpm()/4;
+function stepAt(t){return Math.round((t-startTime)/stepDur())%16;}
+function schedule(){while(nextStepTime<ac.currentTime+0.12){
+  for(let b=0;b<2;b++)for(let i=0;i<16;i++){const pt=patterns[b+':'+i];if(pt&&pt[stepIdx]){const p=banks[b][i];if(p.buffer){const s=ac.createBufferSource();s.buffer=p.buffer;s.playbackRate.value=p.rate||1;s.connect(master);s.start(nextStepTime);}}}
+  const shown=stepIdx,at=nextStepTime;setTimeout(()=>{nowStep=shown;renderSteps();$('lcdStep').textContent=String(shown+1).padStart(2,'0')+'/16';},Math.max(0,(at-ac.currentTime)*1000));
+  stepIdx=(stepIdx+1)%16;nextStepTime+=stepDur();}}
+let nowStep=-1;
+function play(){audio();if(playing)return;playing=true;startTime=ac.currentTime+0.05;nextStepTime=startTime;stepIdx=0;timer=setInterval(schedule,25);$('playBtn').setAttribute('aria-pressed','true');lcdMsg('PLAYING');}
+function stop(){playing=false;clearInterval(timer);nowStep=-1;renderSteps();$('playBtn').setAttribute('aria-pressed','false');$('lcdStep').textContent='--/16';
+  Object.keys(loops).forEach(k=>{loops[k].stop();delete loops[k];});document.querySelectorAll('.pad.looping').forEach(e=>e.classList.remove('looping'));lcdMsg('STOPPED');}
+
+// ---------- UI ----------
+const padsEl=$('pads'),stepsEl=$('steps');let padEls=[];
+function renderPads(){padsEl.textContent='';padEls=banks[bank].map((p,i)=>{const b=document.createElement('button');b.className='pad'+(isEmpty(p)?' empty':'')+(i===sel?' sel':'')+(loops[bank+':'+i]?' looping':'');
+  const n=document.createElement('span');n.textContent=p.name;const k=document.createElement('span');k.className='k';k.textContent=KEYS[i].toUpperCase();b.append(n,k);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();sel=i;document.querySelectorAll('.pad.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');trigger(i);renderSteps();});
+  b.addEventListener('dragover',e=>{e.preventDefault();});b.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)loadFileOnPad(f,i);});
+  padsEl.appendChild(b);return b;});}
+function renderSteps(){stepsEl.textContent='';const pt=pattern(bank,sel);const canSeq=bank<2;
+  for(let s=0;s<16;s++){const b=document.createElement('button');b.className='step'+(pt[s]?' on':'')+(s%4===0?' beat':'')+(s===nowStep?' now':'');b.setAttribute('aria-label','Step '+(s+1));b.disabled=!canSeq;b.style.opacity=canSeq?1:.35;
+    b.onclick=()=>{pt[s]=pt[s]?0:1;renderSteps();save();};stepsEl.appendChild(b);}}
+function showPad(i){const p=banks[bank][i];$('lcdPad').textContent='PAD '+String(i+1).padStart(2,'0')+' · '+p.name;$('lcdMode').textContent=p.media||p.fileMedia?'JUMBOTRON':p.scene!==undefined?'SCENE':p.mode.toUpperCase();}
+function lcdMsg(m){$('lcdMsg').textContent=m;}
+function setBank(b){bank=b;sel=0;document.querySelectorAll('[data-bank]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.bank===b)));$('lcdBank').textContent='BANK '+'ABCD'[b]+' · '+BANK_NAMES[b];renderPads();renderSteps();showPad(0);}
+document.querySelectorAll('[data-bank]').forEach(x=>x.onclick=()=>setBank(+x.dataset.bank));
+$('playBtn').onclick=play;$('stopBtn').onclick=stop;
+$('recBtn').onclick=()=>{recording=!recording;$('recBtn').setAttribute('aria-pressed',recording);lcdMsg(recording?'REC ARMED':'REC OFF');if(recording&&!playing)play();};
+$('bpm').addEventListener('change',()=>{$('lcdBpm').textContent=getBpm().toFixed(1)+' BPM';Object.values(loops).forEach(s=>s.playbackRate.value=getBpm()/87.75);save();});
+$('clearBtn').onclick=()=>{patterns[bank+':'+sel]=Array(16).fill(0);renderSteps();save();lcdMsg('PAD CLEARED');};
+$('modeBtn').onclick=()=>{const p=banks[bank][sel];if(p.media||p.scene!==undefined||p.fileMedia)return;p.mode=p.mode==='one-shot'?'loop':'one-shot';showPad(sel);};
+let vol=80;$('vol').onclick=()=>{vol=vol>=100?20:vol+20;audio();master.gain.value=vol/100;$('vol').textContent='VOL '+vol;};
+$('loadFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)loadFileOnPad(f,sel);e.target.value='';});
+async function loadFileOnPad(f,i){const p=banks[bank][i];const name=f.name.replace(/\.[^.]+$/,'').slice(0,14).toUpperCase();
+  if(/^(video|image)\//.test(f.type)){p.fileMedia=URL.createObjectURL(f);p.fileIsVideo=f.type.startsWith('video');delete p.syn;delete p.url;p.buffer=null;p.scene=undefined;p.name=name;}
+  else{try{audio();p.buffer=await ac.decodeAudioData(await f.arrayBuffer());delete p.syn;delete p.url;delete p.media;p.scene=undefined;p.fileMedia=null;p.name=name;p.mode='one-shot';}catch(err){lcdMsg('CANT READ FILE');return;}}
+  renderPads();showPad(i);lcdMsg('LOADED '+name);}
+addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;const i=KEYS.indexOf(e.key.toLowerCase());if(i>=0&&!e.repeat){audio();sel=i;renderPads();trigger(i);renderSteps();}
+  if(e.code==='Space'){e.preventDefault();playing?stop():play();}});
+function save(){try{localStorage.setItem('phoenix216',JSON.stringify({patterns,bpm:getBpm()}));}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('phoenix216')||'null');if(s){patterns=s.patterns||{};$('bpm').value=s.bpm||87.75;$('lcdBpm').textContent=getBpm().toFixed(1)+' BPM';}}catch(e){}
+if(!Object.keys(patterns).length){patterns['0:0']=[1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0];patterns['0:1']=[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0];patterns['0:3']=[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1];}
+setBank(0);showScene('WELCOME TO BABASHAKKA LAND');
+
+// ---------- Go LIVE ----------
+const BASE=new URL('land.html',location.href).href.split('?')[0].split('#')[0];
+const NAMES={cypher:'The Cypher',superfamily:'SuperFamily',daphnee:"Daphnee's room",screen:'the Community Screen'};
+let link='',text='';
+$('goLive').onclick=async()=>{const room=$('room').value,host=$('host').value.trim()||'A host',msg=$('msg').value.trim();
+  link=BASE+'?host='+encodeURIComponent(host)+'#live-'+room;text=host+' is LIVE in '+NAMES[room]+' right now.'+(msg?' '+msg:'')+' Tap to join: '+link;
+  $('iLink').textContent=link;$('tryIt').href=link;const q=$('qr');q.textContent='';
+  if(window.QRCode)new QRCode(q,{text:link,width:160,height:160,colorDark:'#120e19',colorLight:'#ffffff'});else q.textContent='QR unavailable';
+  $('liveTag').classList.add('on');showScene('LIVE NOW · '+NAMES[room].toUpperCase());
+  audio();try{const b=await loadUrl('media/divine-ring.mp3');const s=ac.createBufferSource();s.buffer=b;s.connect(master);s.start(ac.currentTime,0,6);}catch(e){}
+  lcdMsg('LIVE · '+room.toUpperCase());};
+$('endLive').onclick=()=>{$('liveTag').classList.remove('on');showScene('THANK YOU · EXCHANGE CREATES ABUNDANCE');lcdMsg('LIVE ENDED');};
+const copy=async(t,l)=>{if(!t){$('copied').textContent='Press GO LIVE first.';return;}try{await navigator.clipboard.writeText(t);$('copied').textContent=l+' copied.';}catch(e){$('copied').textContent='Copy blocked here. Select the link above and copy it.';}};
+$('copyLink').onclick=()=>copy(link,'Link');$('copyText').onclick=()=>copy(text,'Text message');
+}
+</script>
+</body>
+</html>

@@ -43,6 +43,7 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
   <h1>The Railcar</h1>
   <p>Gallery and portal of the City of Oneness · tap a window to open it</p>
   <span class="sp"></span>
+  <a class="btn" id="landBtn" href="land.html" style="pointer-events:auto;background:#7d3cc9;border-color:#b967ff">BabaShakka Land →</a>
   <button id="divineBtn" aria-pressed="false">▶ Play DIVINE</button>
   <button id="vrBtn" hidden>Enter VR</button>
 </div>
@@ -82,7 +83,7 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
 <script>
 {
 // ---------- exhibits: tokens read their own metadata files, so fixing the metadata fixes the window ----------
-const WORLD_URL="https://www.voxels.com/";           // paste the BabaShakka Land parcel link here
+const WORLD_URL="land.html";                          // BabaShakka Land station
 const APP_URL="https://cityofoneness.com";
 const EXHIBITS=[
  {id:"BTCLE",json:"BTCLE.json",wall:-1,x:-4.6,kind:"token"},

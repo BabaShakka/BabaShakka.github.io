@@ -1,0 +1,4 @@
+{
+  "note": "Rooms that are live right now. Add an entry when a host goes live, remove it when the room closes. Everyone inside BabaShakka Land gets rung within about 20 seconds (plus a minute or two for GitHub Pages to update).",
+  "live": []
+}
