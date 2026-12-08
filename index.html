@@ -48,7 +48,23 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
   <button id="vrBtn" hidden>Enter VR</button>
 </div>
 <div class="move"><button id="back" aria-label="Walk back">◀</button><button id="fwd" aria-label="Walk forward">▶</button></div>
-<div class="hint">Drag to look. Arrow keys, W/S or the buttons to walk. Doors at each end are portals.</div>
+<button id="tourBtn" class="tourbtn">Walk the gallery ▶</button>
+<div class="journey" id="journey" hidden><div class="jk" id="jKicker">Portal · Abundantly.U → The Railcar</div><h3 id="jTitle">Welcome aboard</h3><p id="jText"></p><div class="jrow" id="jRow"></div></div>
+<div class="fade" id="fade"></div>
+<div class="hint">Drag to look. Arrow keys, W/S or the buttons to walk. The far door opens into BabaShakka Land.</div>
+<style>
+.tourbtn[hidden]{display:none}
+.tourbtn{position:fixed;right:14px;bottom:16px;z-index:5;background:#7d3cc9;border:1px solid #b967ff;color:#fff;font:700 14px Inter,system-ui,sans-serif;padding:10px 14px;border-radius:999px;cursor:pointer}
+.journey{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:6;width:min(560px,calc(100vw - 24px));background:#120e19f2;border:1px solid var(--gold);border-radius:16px;padding:14px 16px 16px;box-shadow:0 10px 40px #000a}
+.journey .jk{font:700 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--purple)}
+.journey h3{font:900 28px/1.05 "Big Shoulders Display",Impact,sans-serif;color:var(--gold);margin:4px 0 6px}
+.journey p{margin:0 0 12px;color:#e9e0d0;font-size:15px;line-height:1.4}
+.jrow{display:flex;gap:8px;flex-wrap:wrap}.jrow button{background:#2a2236;border:1px solid #4a3d5e;color:#fff;font:600 14px Inter,sans-serif;padding:9px 13px;border-radius:999px;cursor:pointer}
+.jrow button.pri{background:var(--gold);color:#1a1209;border-color:var(--gold)}
+.fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .9s;z-index:20}.fade.on{opacity:1}
+.journey .dots{display:flex;gap:5px;margin:0 0 10px}.journey .dots i{width:22px;height:4px;border-radius:2px;background:#3a3048}.journey .dots i.on{background:var(--gold)}
+@media (max-width:640px){.tourbtn{bottom:70px}.journey{bottom:120px}}
+</style>
 <div class="loading" id="loading">Boarding the railcar…</div>
 
 <style>
@@ -226,6 +242,43 @@ renderer.setAnimationLoop(()=>{
   doors.forEach((d,i)=>{d.mesh.material.emissiveIntensity=0.45+0.25*Math.sin(clock.elapsedTime*2+i);});
   renderer.render(scene,camera);
 });
+
+// ---------- the pathway: cityofoneness.com → Abundantly.U → board the Railcar → walk the gallery → exit into BabaShakka Land ----------
+const Q=new URLSearchParams(location.search),FROM=(Q.get('from')||'').toLowerCase();
+const EXIT_URL="land.html?from=railcar";
+doors[0].url=EXIT_URL;$('landBtn').href=EXIT_URL;                      // the far door: out into BabaShakka Land
+doors[1].url=APP_URL+"/?tab=mag";                                        // the boarding door: back to Abundantly.U in the app
+try{const sign=doors[1].mesh.parent.children[2];sign.material.map=plate(['Abundantly.U','portal · back to the app'],1024,220,'#120e19','#e2bb65');sign.material.needsUpdate=true;}catch(e){}
+const ex=id=>EXHIBITS.find(e=>e.id===id);
+const STOPS=["DAPHNEE","ENLAKETCH","WINGS","BTCLE","URBANWEAR"].map(ex).filter(Boolean);
+const J=$('journey'),jRow=$('jRow');let tour={on:false,stopped:false};
+function panel(kicker,title,text,buttons,step){$('jKicker').textContent=kicker;$('jTitle').textContent=title;$('jText').textContent=text;
+  jRow.innerHTML='';if(step!=null){const d=document.createElement('div');d.className='dots';d.innerHTML=STOPS.concat([{}]).map((_,i)=>'<i class="'+(i<=step?'on':'')+'"></i>').join('');jRow.before(d);J.querySelectorAll('.dots').forEach((x,i,a)=>{if(i<a.length-1)x.remove();});}else J.querySelectorAll('.dots').forEach(x=>x.remove());
+  buttons.forEach(([label,fn,pri])=>{const b=document.createElement('button');b.textContent=label;if(pri)b.className='pri';b.onclick=fn;jRow.appendChild(b);});J.hidden=false;}
+const sleep=ms=>new Promise(r=>{const t0=performance.now();(function w(){if(tour.stopped||performance.now()-t0>=ms)return r();requestAnimationFrame(w);})();});
+function glide(toX,toZ,toYaw,ms){return new Promise(res=>{const fx=rig.position.x,fz=rig.position.z,fy=yaw,fp=pitch;let dy=toYaw-fy;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const t0=performance.now();
+  (function step(now){if(tour.stopped)return res();const k=Math.min(1,(now-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    rig.position.x=fx+(toX-fx)*e;rig.position.z=fz+(toZ-fz)*e;yaw=fy+dy*e;pitch=fp+(0.1-fp)*e;look();k<1?requestAnimationFrame(step):res();})(t0);});}
+function exitToLand(){card.classList.remove('open');$('fade').classList.add('on');setTimeout(()=>{location.href=EXIT_URL;},950);}
+function stopTour(msg){tour.stopped=true;tour.on=false;$('tourBtn').hidden=false;
+  panel('The Railcar · gallery','Walk it your way',msg||'Drag to look, walk with the arrows, tap any window. The far door opens into BabaShakka Land.',[['Step into BabaShakka Land →',exitToLand,true],['Close',()=>{J.hidden=true;}]]);}
+async function walkTour(){if(tour.on)return;tour={on:true,stopped:false};$('tourBtn').hidden=true;card.classList.remove('open');
+  if(Math.abs(rig.position.x-(L/2-1.3))>0.5)await glide(L/2-1.3,0,Math.PI/2,1400);
+  for(let i=0;i<STOPS.length&&!tour.stopped;i++){const e=STOPS[i];
+    panel('Walking the gallery · '+(i+1)+' of '+STOPS.length,e.title||e.id,e.kind==='token'?'A BTCLE asset on Bitcoin, displayed in the Railcar.':(e.text||'').slice(0,140),
+      [['Open',()=>{stopTour('Take your time. When you are ready, the far door opens into BabaShakka Land.');openCard(e);},false],['Skip to BabaShakka Land',()=>{tour.stopped=true;exitToLand();}],['Stop, I’ll walk',()=>stopTour()]],i);
+    await glide(e.x,-e.wall*0.55,e.wall<0?0:Math.PI,2200);await sleep(3600);}
+  if(tour.stopped)return;
+  panel('Last stop','BabaShakka Land','The far door is the exit. Step through into the open-air station of the City of Oneness.',[['Step through now',()=>{tour.stopped=true;exitToLand();},true],['Stop, I’ll walk',()=>stopTour()]],STOPS.length);
+  await glide(-L/2+1.25,0,Math.PI/2,2600);await sleep(1400);if(!tour.stopped){tour.on=false;exitToLand();}}
+$('tourBtn').onclick=walkTour;
+const fromApp=FROM==='abundantly'||FROM==='app',piece=location.hash&&!/^#board$/i.test(location.hash);
+const boarding=(fromApp&&!piece)||/^#board$/i.test(location.hash);
+if(fromApp&&piece)setTimeout(()=>panel('Portal · Abundantly.U → The Railcar','Welcome aboard','You came in from the Abundantly.U gallery. When you’re done here, walk the rest of the car. The far door opens into BabaShakka Land.',
+  [['Walk the whole gallery ▶',walkTour,true],['Step into BabaShakka Land →',exitToLand],['Close',()=>{J.hidden=true;}]]),900);
+if(boarding){rig.position.set(L/2-1.3,0,0);yaw=Math.PI/2;pitch=0.02;look();   // you board at the app end, looking down the gallery toward BabaShakka Land
+  panel('Portal · Abundantly.U → The Railcar','Welcome aboard, family','You just stepped out of Abundantly.U. This is the Railcar, the BTCLE gallery. Walk it end to end and the far door opens into BabaShakka Land.',
+    [['Walk me through ▶',walkTour,true],['I’ll explore',()=>stopTour()]]);}
 loading.remove();
 }
 }
