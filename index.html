@@ -44,7 +44,7 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
   <p>Gallery and portal of the City of Oneness · tap a window to open it</p>
   <span class="sp"></span>
   <a class="btn" id="landBtn" href="land.html" style="pointer-events:auto;background:#7d3cc9;border-color:#b967ff">BabaShakka Land →</a>
-  <button id="divineBtn" aria-pressed="false">▶ Play DIVINE</button>
+  <button id="divineBtn" aria-pressed="false">▶ Play BREAKBEAT</button>
   <button id="vrBtn" hidden>Enter VR</button>
 </div>
 <div class="move"><button id="back" aria-label="Walk back">◀</button><button id="fwd" aria-label="Walk forward">▶</button></div>
@@ -77,7 +77,7 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
     </div>
   </div>
 </div>
-<audio id="divine" src="media/divine.mp3" loop preload="none"></audio>
+<audio id="divine" src="media/breakbeat.mp3" loop preload="none"></audio>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>
@@ -184,9 +184,9 @@ function openCard(ex){
 }
 $('cClose').onclick=()=>{card.classList.remove('open');$('cMedia').textContent='';$('cAudio').textContent='';};
 
-// ---------- DIVINE ----------
+// ---------- Railcar soundtrack: BREAKBEAT (BabaShakka Land keeps DIVINE) ----------
 const divine=$('divine'),dBtn=$('divineBtn');
-function setDivine(on){dBtn.setAttribute('aria-pressed',on);dBtn.textContent=on?'❚❚ DIVINE':'▶ Play DIVINE';}
+function setDivine(on){dBtn.setAttribute('aria-pressed',on);dBtn.textContent=on?'❚❚ BREAKBEAT':'▶ Play BREAKBEAT';}
 dBtn.onclick=()=>{if(divine.paused){divine.play().then(()=>setDivine(true)).catch(()=>setDivine(false));}else{divine.pause();setDivine(false);}};
 
 // ---------- moving and looking ----------
