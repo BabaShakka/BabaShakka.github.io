@@ -43,6 +43,8 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
   <h1>BabaShakka Land</h1>
   <p>The open-air station of the City of Oneness · tap anything that glows</p>
   <span class="sp"></span>
+  <a class="btn" href="https://cityofoneness.com/" style="pointer-events:auto;background:#e4322b;border-color:#e4322b;color:#fff">● Live rooms</a>
+  <a class="btn" href="index.html?from=land" style="pointer-events:auto">Railcar</a>
   <a class="btn" href="host.html" style="pointer-events:auto">Host deck</a>
   <button id="divineBtn" aria-pressed="false">▶ Play DIVINE</button>
   <button id="vrBtn" hidden>Enter VR</button>
@@ -125,7 +127,7 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
 // ---------- settings Baba can change ----------
 const STREAM_URL="";                                   // movie-night stream: a YouTube or Twitch link; empty = no screening live
 const APP_URL="https://cityofoneness.com";
-const ROOM=slug=>APP_URL+"/rooms/"+slug;
+const ROOM=slug=>APP_URL+"/";   // the app lists every live room on its front page
 const LIVE_FEED="live.json";                           // list of rooms that are live right now; checked every 20 seconds
 const LIVE_ROOMS={cypher:{name:"The Cypher",url:ROOM("the-cypher"),spot:"CYPHER"},superfamily:{name:"SuperFamily",url:ROOM("superfamily"),spot:"SUPERFAMILY"},daphnee:{name:"Daphnee's room",url:ROOM("daphnee"),spot:"DAPHNEE"},screen:{name:"the Community Screen",url:"",spot:"SCREEN"}};
 
