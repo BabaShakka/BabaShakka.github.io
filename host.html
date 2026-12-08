@@ -141,6 +141,25 @@ button:focus-visible,label.btn:focus-within,input:focus-visible,select:focus-vis
   <div class="qr" id="qr">QR appears here</div>
 </section>
 
+<section class="golive land" aria-labelledby="lsTitle">
+  <div>
+    <h2 id="lsTitle">BabaShakka Land screens</h2>
+    <p>Send slides, links, images, video or your live camera to any screen in the plaza. Visitors see it within a few seconds.</p>
+    <div class="f" id="lsLock"><input id="lsCode" type="password" placeholder="Host code" aria-label="Host code" autocomplete="off"><button id="lsUnlock">Unlock</button></div>
+    <div id="lsCtl" hidden>
+      <div class="f">
+        <select id="lsSpace" aria-label="Screen"><option value="FEATURE">Feature Presentation (giant)</option><option value="SCREEN">Community Screen</option><option value="BILLBOARD-1">Billboard 1 · featured artist</option><option value="BILLBOARD-2">Billboard 2 · next event</option><option value="MARKET">Abundantly.U Market display</option><option value="DAPHNEE">Daphnee kiosk</option></select>
+        <select id="lsType" aria-label="What"><option value="slides">Slides (PDF or slide images)</option><option value="image">Image</option><option value="video">Video (MP4)</option><option value="link">Link (people tap to open)</option><option value="cam">My camera, live</option></select>
+      </div>
+      <div class="f" style="margin-top:8px"><label style="color:#e9e0d0;font-size:13px">Upload <input type="file" id="lsFile" accept="image/*,video/*" style="max-width:200px"></label><input id="lsUrl" placeholder="https://… PDF, image, MP4 or any page" style="flex:1;min-width:240px" aria-label="Link"><input id="lsTitle2" placeholder="Title people see" aria-label="Title"></div>
+      <textarea id="lsPages" rows="3" placeholder="Or slide images, one https link per line" style="width:100%;margin-top:8px;background:#0f0b16;color:#e9e0d0;border:1px solid #3a3048;border-radius:8px;padding:8px" aria-label="Slide images"></textarea>
+      <div class="f" style="margin-top:8px"><button class="go" id="lsSend">Send to screen</button><button id="lsPrev">◀ Slide</button><button id="lsNext">Slide ▶</button><button id="lsClear">Clear screen</button><a href="land.html" target="_blank" rel="noopener">Open BabaShakka Land</a></div>
+      <p class="note" id="lsNote">PowerPoint or Google Slides: export as PDF, put it somewhere with an https link (this site's media folder works best), and paste it here.</p>
+    </div>
+  </div>
+  <div class="qr" style="min-width:200px;padding:0;overflow:hidden;background:#0f0b16"><video id="lsPrevw" muted playsinline style="width:220px;display:block" hidden></video><span id="lsCamNote" style="color:#888;padding:10px">Camera preview</span></div>
+</section>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
@@ -286,6 +305,39 @@ $('goLive').onclick=async()=>{const room=$('room').value,host=$('host').value.tr
 $('endLive').onclick=()=>{$('liveTag').classList.remove('on');showScene('THANK YOU · EXCHANGE CREATES ABUNDANCE');lcdMsg('LIVE ENDED');};
 const copy=async(t,l)=>{if(!t){$('copied').textContent='Press GO LIVE first.';return;}try{await navigator.clipboard.writeText(t);$('copied').textContent=l+' copied.';}catch(e){$('copied').textContent='Copy blocked here. Select the link above and copy it.';}};
 $('copyLink').onclick=()=>copy(link,'Link');$('copyText').onclick=()=>copy(text,'Text message');
+// ---------- BabaShakka Land screens: host code unlocks routing; the camera goes out alone, view-only for visitors ----------
+const LAND_API="https://cityofoneness.com/api/land";
+const ls={code:'',page:0,room:null,stream:null};
+try{ls.code=sessionStorage.getItem('lmf-hostcode')||'';}catch(e){}
+const lsUnlocked=()=>{$('lsLock').hidden=true;$('lsCtl').hidden=false;};
+if(ls.code)lsUnlocked();
+$('lsUnlock').onclick=()=>{const c=$('lsCode').value.trim();if(!c)return;ls.code=c;try{sessionStorage.setItem('lmf-hostcode',c);}catch(e){}lsUnlocked();};
+const lsNote=t=>{$('lsNote').textContent=t;};
+async function lsPost(path,body){const r=await fetch(LAND_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,code:ls.code,by:$('host').value.trim()||'Host'})});
+  const j=await r.json().catch(()=>({}));if(!r.ok){if(r.status===403){try{sessionStorage.removeItem('lmf-hostcode');}catch(e){}$('lsLock').hidden=false;$('lsCtl').hidden=true;}throw new Error(j.error||'Something went wrong.');}return j;}
+async function lsCamStart(){if(ls.room)return true;
+  try{ls.stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720},audio:{echoCancellation:true,noiseSuppression:true}});}catch(e){lsNote('Camera blocked. Allow the camera for this page and try again.');return false;}
+  const v=$('lsPrevw');v.srcObject=ls.stream;v.hidden=false;$('lsCamNote').hidden=true;v.play().catch(()=>{});
+  if(!window.LivekitClient)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/livekit-client@2.15.0/dist/livekit-client.umd.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
+  const LK=window.LivekitClient,j=await lsPost('/cam/publish',{}),r=new LK.Room();await r.connect(j.wsUrl,j.token);
+  await r.localParticipant.publishTrack(new LK.LocalVideoTrack(ls.stream.getVideoTracks()[0]),{name:'presenter',source:LK.Track.Source.Camera});
+  if(ls.stream.getAudioTracks()[0])await r.localParticipant.publishTrack(new LK.LocalAudioTrack(ls.stream.getAudioTracks()[0]),{name:'presenter-mic'});
+  try{if(typeof master!=='undefined'&&master&&ac){const d=ac.createMediaStreamDestination();master.connect(d);await r.localParticipant.publishTrack(new LK.LocalAudioTrack(d.stream.getAudioTracks()[0]),{name:'deck'});}}catch(e){}   // your pads play in the plaza too
+  ls.room=r;return true;}
+function lsCamStop(){if(ls.room){try{ls.room.disconnect();}catch(e){}ls.room=null;}if(ls.stream){ls.stream.getTracks().forEach(t=>t.stop());ls.stream=null;}$('lsPrevw').hidden=true;$('lsCamNote').hidden=false;}
+async function lsSend(extra){const type=$('lsType').value,space=$('lsSpace').value,title=$('lsTitle2').value.trim();let body={space,type,title};
+  if(type==='cam'){if(!(await lsCamStart().catch(e=>{lsNote(e.message);return false;})))return;}
+  else if(type==='slides'){const pages=$('lsPages').value.split(/\s+/).filter(Boolean);body.pages=pages;body.pdf=pages.length?null:$('lsUrl').value.trim()||null;body.page=ls.page;}
+  else body.url=$('lsUrl').value.trim();
+  try{await lsPost('/stage',{...body,...(extra||{})});lsNote((type==='cam'?'You are live on ':'Sent to ')+$('lsSpace').selectedOptions[0].text+'.'+(type==='slides'?' Slide '+(ls.page+1)+'.':''));}catch(e){lsNote(e.message);}}
+$('lsFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lsNote('Uploading '+f.name+'…');
+  try{const r=await fetch('https://cityofoneness.com/api/big/upload',{method:'POST',headers:{'Content-Type':f.type,'x-host-code':ls.code},body:f});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Upload failed.');
+    $('lsUrl').value=j.url;$('lsType').value=j.type.startsWith('video/')?'video':'image';if(!$('lsTitle2').value)$('lsTitle2').value=f.name.replace(/\.[^.]+$/,'');lsNote('Uploaded. Pick a screen and tap Send to screen.');}catch(err){lsNote(err.message);}};
+$('lsSend').onclick=()=>{ls.page=0;lsSend();};
+$('lsNext').onclick=()=>{ls.page++;lsSend({page:ls.page});};
+$('lsPrev').onclick=()=>{ls.page=Math.max(0,ls.page-1);lsSend({page:ls.page});};
+$('lsClear').onclick=async()=>{try{await lsPost('/stage',{space:$('lsSpace').value,clear:true});if($('lsType').value==='cam')lsCamStop();lsNote('Screen cleared.');}catch(e){lsNote(e.message);}};
+
 }
 </script>
 </body>
