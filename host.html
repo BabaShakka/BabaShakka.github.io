@@ -126,7 +126,7 @@ button:focus-visible,label.btn:focus-within,input:focus-visible,select:focus-vis
 <section class="golive" aria-labelledby="glTitle">
   <div>
     <h2 id="glTitle">Go LIVE · ring the room</h2>
-    <p>Open your room, then send the invite. Everyone who taps it hears the DIVINE ring and gets one button straight in. The jumbotron flips to LIVE.</p>
+    <p><b>GO LIVE</b> opens the room for real in the Life Matters app (sign in there as a host) and rings your SuperFamily. Then send the invite: everyone who taps it hears the DIVINE ring and lands straight in the room.</p>
     <div class="f">
       <select id="room" aria-label="Room"><option value="cypher">The Cypher</option><option value="superfamily">SuperFamily</option><option value="daphnee">Daphnee's room</option><option value="screen">Community Screen</option></select>
       <input id="host" value="Baba Shakka" aria-label="Host name" autocomplete="name">
@@ -274,7 +274,9 @@ setBank(0);showScene('WELCOME TO BABASHAKKA LAND');
 const BASE=new URL('land.html',location.href).href.split('?')[0].split('#')[0];
 const NAMES={cypher:'The Cypher',superfamily:'SuperFamily',daphnee:"Daphnee's room",screen:'the Community Screen'};
 let link='',text='';
+const APP_KEYS={cypher:'the-cypher',superfamily:'superfamily',daphnee:'daphnee',screen:'screen'};
 $('goLive').onclick=async()=>{const room=$('room').value,host=$('host').value.trim()||'A host',msg=$('msg').value.trim();
+  window.open('https://cityofoneness.com/?golive='+APP_KEYS[room],'lmfApp');   // opens (or joins) the live room in the app, ringing the SuperFamily
   link=BASE+'?host='+encodeURIComponent(host)+'#live-'+room;text=host+' is LIVE in '+NAMES[room]+' right now.'+(msg?' '+msg:'')+' Tap to join: '+link;
   $('iLink').textContent=link;$('tryIt').href=link;const q=$('qr');q.textContent='';
   if(window.QRCode)new QRCode(q,{text:link,width:160,height:160,colorDark:'#120e19',colorLight:'#ffffff'});else q.textContent='QR unavailable';

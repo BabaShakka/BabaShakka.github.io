@@ -128,8 +128,9 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
 // ---------- settings Baba can change ----------
 const STREAM_URL="";                                   // movie-night stream: a YouTube or Twitch link; empty = no screening live
 const APP_URL="https://cityofoneness.com";
-const ROOM=slug=>APP_URL+"/";   // the app lists every live room on its front page
-const LIVE_FEED="live.json";                           // list of rooms that are live right now; checked every 20 seconds
+const ROOM=slug=>APP_URL+"/?live="+slug;   // the app drops you straight into that live room (or tells you it isn't open yet)
+const LIVE_FEED=APP_URL+"/api/plaza/live";            // which plaza rooms are live in the app right now; checked every 20 seconds
+const KEY_TO_ROOM={"the-cypher":"cypher",superfamily:"superfamily",daphnee:"daphnee",screen:"screen"};
 const LIVE_ROOMS={cypher:{name:"The Cypher",url:ROOM("the-cypher"),spot:"CYPHER"},superfamily:{name:"SuperFamily",url:ROOM("superfamily"),spot:"SUPERFAMILY"},daphnee:{name:"Daphnee's room",url:ROOM("daphnee"),spot:"DAPHNEE"},screen:{name:"the Community Screen",url:"",spot:"SCREEN"}};
 
 // ---------- what lives in the plaza (access: open, members, holders) ----------
@@ -270,8 +271,12 @@ host.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.
 const ray=new T.Raycaster(),ptr=new T.Vector2();
 host.addEventListener('pointerup',e=>{const tap=moved<8;drag=null;if(!tap)return;const r=host.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(clickables)[0];if(hit&&(hit.distance<16||hit.object.userData.sp.kind==="install"))open(hit.object.userData.sp);});
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Escape')$('cClose').click();});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
-const hold=(id,fn)=>{const b=$(id);let t=null;b.addEventListener('pointerdown',e=>{e.preventDefault();fn();t=setInterval(fn,50);});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(t)));};
-hold('fwd',()=>{vx=1;});hold('left',()=>{yaw+=0.06;look();});hold('right',()=>{yaw-=0.06;look();});
+const hold=(id,fn,stopFn)=>{const b=$(id);let t=null;
+  const stop=()=>{if(t){clearInterval(t);t=null;}stopFn&&stopFn();};   // one press = one walk; any release, cancel or lost touch stops it
+  b.addEventListener('pointerdown',e=>{e.preventDefault();stop();try{b.setPointerCapture(e.pointerId);}catch(_){}fn();t=setInterval(fn,50);});
+  ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,stop));
+  b.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);addEventListener('pointerup',()=>{if(t)stop();});};
+hold('fwd',()=>{vx=1;},()=>{vx=0;});hold('left',()=>{yaw+=0.06;look();});hold('right',()=>{yaw-=0.06;look();});
 
 // ---------- deep links: #screen, #market, #wings, #daphnee, #cypher, #superfamily, #lounge ----------
 function goTo(id){const sp=SPOTS.find(s=>s.id===id);if(!sp)return;const d=sp.kind==='screen'?7:sp.kind==='billboard'?7:3.2;
@@ -293,7 +298,7 @@ const params=new URLSearchParams(location.search);
 const inviteFromHash=()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();const m=h.match(/^live-([a-z]+)$/);if(m){ringFor(m[1],params.get('host'));return true;}return false;};
 addEventListener('hashchange',inviteFromHash);setTimeout(inviteFromHash,500);
 let seen={};try{seen=JSON.parse(sessionStorage.getItem('liveSeen')||'{}');}catch(e){}
-async function checkLive(){try{const r=await fetch(LIVE_FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+async function checkLive(){try{const r=await fetch(LIVE_FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const arr=await r.json();const j={live:(arr||[]).map(x=>({room:KEY_TO_ROOM[x.key],host:x.host,started:x.title}))};
   (j.live||[]).forEach(l=>{const key=l.room+'@'+(l.started||'');if(seen[key]||!LIVE_ROOMS[l.room])return;seen[key]=1;try{sessionStorage.setItem('liveSeen',JSON.stringify(seen));}catch(e){}if(!ringEl.classList.contains('on'))ringFor(l.room,l.host);});}catch(e){}}
 setTimeout(checkLive,1500);setInterval(checkLive,20000);
 
