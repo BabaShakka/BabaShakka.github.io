@@ -121,6 +121,7 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
 </div>
 <audio id="divine" src="media/divine.mp3" loop preload="none"></audio>
 
+<script src="daphnee-portrait.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>
 {
@@ -136,7 +137,7 @@ const SPOTS=[
  {id:"SCREEN",access:"open",kind:"screen",x:0,z:-11,ry:0,w:9,h:5.06,y:3.6,title:"Community Screen",sub:"Movie nights, watch parties and live events",img:"media/enlaketch.jpg"},
  {id:"MARKET",access:"open",kind:"stall",x:-8,z:-3,ry:Math.PI/2,w:3.2,h:2.2,y:2,title:"Abundantly.U Marketplace",sub:"BTCLE Urbanwear · Drop 01",img:"media/urbanwear-drop01.jpg",text:"Six avatar pieces: the Phoenix Fitted Cap, Soul Roll Bucket Hat, Oneness Shades, En Lak'ech Chain, Black Phoenix Puffer Vest and the Black Phoenix Wings. Exchange creates abundance.",links:[["Try the Phoenix Wings","wings.html"]]},
  {id:"WINGS",access:"open",kind:"stall",x:-8,z:2,ry:Math.PI/2,w:3.2,h:2.2,y:2,title:"Black Phoenix Wings",sub:"Move fast and the wings roar",img:"media/wings-poster.jpg",text:"Swing, spin and watch the fire answer. The live demo runs in your browser and on Quest.",links:[["Step in","wings.html"]]},
- {id:"DAPHNEE",access:"open",kind:"kiosk",x:7.5,z:-3,ry:-Math.PI/2,w:2.2,h:2.2,y:2.1,title:"Daphnee · AI host",sub:"Your guide to the City of Oneness",video:"media/daphnee-loop.mp4",text:"Wha' going on, family! Ah is Daphnee, your AI host. Ah is AI, yes, but di love real. Members can talk with me in mih room inside the Life Matters app.",links:[["Talk to Daphnee (members)",ROOM("daphnee")]]},
+ {id:"DAPHNEE",access:"open",kind:"kiosk",x:7.5,z:-3,ry:-Math.PI/2,w:2.2,h:2.2,y:2.1,title:"Daphnee · AI host",sub:"Your guide to the City of Oneness",portrait:true,text:"Wha' going on, family! Ah is Daphnee, your AI host. Ah is AI, yes, but di love real. Members can talk with me in mih room inside the Life Matters app.",links:[["Talk to Daphnee (members)",ROOM("daphnee")]]},
  {id:"BILLBOARD-1",access:"open",kind:"billboard",x:-12,z:-12,ry:Math.PI/4,w:3.4,h:6,y:5,title:"Featured artist",sub:"Reel billboard",img:"media/enlaketch.jpg",text:"This billboard rotates featured artist reels. Artists from Soul Roll Sessions and the Messengers' Lounge go up here first."},
  {id:"BILLBOARD-2",access:"open",kind:"billboard",x:12,z:-12,ry:-Math.PI/4,w:3.4,h:6,y:5,title:"Next real-world event",sub:"See you on the block",img:"media/urbanwear-drop01.jpg",text:"Flyers for real-world gatherings go up here: Soul Roll Sessions, Symbiotic Cyphers and the January 18 launch at The Pivot Center."},
  {id:"RAILCAR",access:"open",kind:"door",x:0,z:9,ry:Math.PI,title:"The Railcar",sub:"gallery & portal",url:"index.html?from=land"},
@@ -222,7 +223,8 @@ function frame(sp){
   if(sp.kind!=='screen'){const lab=new T.Mesh(new T.PlaneGeometry(Math.min(sp.w+0.4,3.2),0.46),new T.MeshBasicMaterial({map:plate([sp.title,'tap to open'])}));lab.position.set(0,sp.y-sp.h/2-0.38,0.01);g.add(lab);face(sp,lab);}
   else{const lab=new T.Mesh(new T.PlaneGeometry(5,0.62),new T.MeshBasicMaterial({map:plate([sp.title,STREAM_URL?'live now · tap to watch':'next screening soon · tap for details'])}));lab.position.set(0,sp.y+sp.h/2+0.5,0.01);g.add(lab);face(sp,lab);}
   const fit=(w,h)=>{const a=w/h,ta=sp.w/sp.h;scr.scale.set(a>ta?1:a/ta,a>ta?ta/a:1,1);};
-  if(sp.video){const v=document.createElement('video');v.src=sp.video;v.loop=true;v.muted=true;v.playsInline=true;v.addEventListener('loadeddata',()=>{const t=new T.VideoTexture(v);t.encoding=T.sRGBEncoding;m.map=t;m.needsUpdate=true;fit(v.videoWidth,v.videoHeight);});v.play().catch(()=>{});}
+  if(sp.portrait&&window.DaphPortrait){const P=DaphPortrait.create(720,900);P.texture=new T.CanvasTexture(P.canvas);P.texture.encoding=T.sRGBEncoding;m.map=P.texture;m.needsUpdate=true;fit(720,900);P.cycle(['smile','giggle','suggest','proud'],5200);sp.portraitP=P;}
+  else if(sp.video){const v=document.createElement('video');v.src=sp.video;v.loop=true;v.muted=true;v.playsInline=true;v.addEventListener('loadeddata',()=>{const t=new T.VideoTexture(v);t.encoding=T.sRGBEncoding;m.map=t;m.needsUpdate=true;fit(v.videoWidth,v.videoHeight);});v.play().catch(()=>{});}
   else if(sp.img)loader.load(sp.img,t=>{t.encoding=T.sRGBEncoding;m.map=t;m.needsUpdate=true;fit(t.image.width,t.image.height);});
 }
 SPOTS.forEach(frame);
@@ -243,7 +245,8 @@ function open(sp){
     const em=STREAM_URL&&embedFor(STREAM_URL);
     if(em){const f=document.createElement('iframe');f.src=em;f.allow='autoplay; fullscreen';f.title='Community Screen stream';media.appendChild(f);text='The Community Screen is live. Pull up a bench.';link('Open the stream',STREAM_URL);}
     else{const i=document.createElement('img');i.src=sp.img;i.alt='';media.appendChild(i);text='No screening is live right now. Movie nights, watch parties and livestreamed real-world events play here. Members hear about the next one first in the Life Matters app.';link('Life Matters app',APP_URL);}
-  }else if(sp.video){const v=document.createElement('video');v.src=sp.video;v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;media.appendChild(v);}
+  }else if(sp.portraitP){const c=sp.portraitP.canvas;c.style.cssText='width:100%;display:block;border-radius:12px';media.appendChild(c);sp.portraitP.set('giggle');}
+  else if(sp.video){const v=document.createElement('video');v.src=sp.video;v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;media.appendChild(v);}
   else if(sp.img){const i=document.createElement('img');i.src=sp.img;i.alt=sp.title;media.appendChild(i);}
   if(sp.kind==='door'){
     if(sp.access==='open'){if(sp.id==='RAILCAR'){const o=new Audio('media/sfx/door-open.mp3');o.play().catch(()=>{});const f=$('unfade');f&&f.classList.add('on');setTimeout(()=>{location.href=sp.url;},1600);return;}location.href=sp.url;return;} // the Railcar's doors open as the rider steps in

@@ -95,6 +95,7 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
 </div>
 <audio id="divine" src="media/breakbeat.mp3" loop preload="none"></audio>
 
+<script src="daphnee-portrait.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>
 {
@@ -107,7 +108,7 @@ const EXHIBITS=[
  // left wall x:4.6 is reserved for the next Railcar asset
  {id:"URBANWEAR",wall:1,x:-4.6,kind:"art",title:"BTCLE Urbanwear · Drop 01",img:"media/urbanwear-drop01.jpg",text:"Avatar wearables for BabaShakka Land: the Phoenix Fitted Cap, Soul Roll Bucket Hat, Oneness Shades, En Lak'ech Chain, Black Phoenix Puffer Vest and the Black Phoenix Wings."},
  {id:"WINGS",wall:1,x:0,kind:"art",title:"Black Phoenix Wings",img:"media/wings-poster.jpg",text:"Move fast and the wings roar with fire. Step in and try them.",link:["Try the wings","wings.html"]},
- {id:"DAPHNEE",wall:1,x:4.6,kind:"art",title:"Daphnee · AI host",video:"media/daphnee-loop.mp4",text:"Wha' going on, family! Ah is Daphnee, your AI host. Di love real. Come talk with me inside the Life Matters app.",link:["Talk to Daphnee",APP_URL]}
+ {id:"DAPHNEE",wall:1,x:4.6,kind:"art",title:"Daphnee · AI host",portrait:true,text:"Wha' going on, family! Ah is Daphnee, your AI host. Di love real. Come talk with me inside the Life Matters app.",link:["Talk to Daphnee",APP_URL]}
 ];
 const esc=s=>String(s==null?"":s);
 const stripHtml=h=>{const d=document.createElement('div');d.innerHTML=esc(h).replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|h\d|div|blockquote)>/gi,'\n\n').replace(/<hr\s*\/?>/gi,'\n');return d.textContent.replace(/\n{3,}/g,'\n\n').trim();};
@@ -160,6 +161,7 @@ function makeWindow(ex){
   const fit=(w,h)=>{const a=w/h,ta=fw/fh;scr.scale.set(a>ta?1:a/ta,a>ta?ta/a:1,1);};
   ex.setImage=url=>{loader.load(url,t=>{t.encoding=T.sRGBEncoding;screenM.map=t;screenM.needsUpdate=true;fit(t.image.width,t.image.height);},undefined,()=>{screenM.map=plate([ex.title||ex.id,'artwork offline'],512,300,'#1a1426','#e2bb65');screenM.needsUpdate=true;});};
   ex.setVideo=url=>{const v=document.createElement('video');v.src=url;v.crossOrigin='anonymous';v.loop=true;v.muted=true;v.playsInline=true;v.addEventListener('loadeddata',()=>{const t=new T.VideoTexture(v);t.encoding=T.sRGBEncoding;screenM.map=t;screenM.needsUpdate=true;fit(v.videoWidth,v.videoHeight);});v.play().catch(()=>{});ex.videoEl=v;};
+  ex.setPortrait=()=>{if(!window.DaphPortrait)return ex.setImage('media/daphnee/smile.jpg');const P=DaphPortrait.create(720,900);P.texture=new T.CanvasTexture(P.canvas);P.texture.encoding=T.sRGBEncoding;screenM.map=P.texture;screenM.needsUpdate=true;fit(720,900);DaphPortrait.follow.idle=['smile','giggle','suggest','proud'];P.cycle(['smile','giggle','suggest','proud'],5200);ex.portraitP=P;window.__daph=P;};
   ex.setTitle=(t,s)=>{tag.material.map=plate([t,s||'tap to open']);tag.material.needsUpdate=true;};
 }
 function makeDoor(x,label,sub,url){
@@ -173,7 +175,7 @@ const doors=[makeDoor(-L/2,'BabaShakka Land','portal · step into the world',WOR
 
 // load token metadata
 EXHIBITS.forEach(ex=>{
-  if(ex.kind==='art'){ex.video?ex.setVideo(ex.video):ex.setImage(ex.img);return;}
+  if(ex.kind==='art'){ex.portrait?ex.setPortrait():ex.video?ex.setVideo(ex.video):ex.setImage(ex.img);return;}
   fetch(ex.json,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{ex.meta=j;ex.title=j.name||j.asset;ex.setTitle(ex.title,ex.id+' · tap to open');
     const im=j.image_large_hd||j.image_large||j.image;if(im)ex.setImage(im);else if(j.video)ex.setVideo(j.video);})
    .catch(()=>{ex.missing=true;ex.setTitle(ex.id,'artwork coming soon');ex.mesh.material.map=plate([ex.id,'artwork coming soon'],512,300,'#1a1426','#e2bb65');ex.mesh.material.needsUpdate=true;});
@@ -187,7 +189,8 @@ function openCard(ex){
   $('cSub').textContent=ex.kind==='token'?(ex.missing?ex.id+' · Counterparty asset · metadata being restored':ex.id+' · Counterparty asset on Bitcoin'+(m.pgpsig?' · '+m.pgpsig:'')):'BabaShakka Land';
   const media=$('cMedia');media.textContent='';
   const src=m.video||ex.video;const img=m.image_large_hd||m.image_large||ex.img;
-  if(src){const v=document.createElement('video');v.src=src;v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.controls=true;media.appendChild(v);}
+  if(ex.portraitP){const c=ex.portraitP.canvas;c.style.cssText='width:100%;display:block;border-radius:12px';media.appendChild(c);}
+  else if(src){const v=document.createElement('video');v.src=src;v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.controls=true;media.appendChild(v);}
   else if(img){const i=document.createElement('img');i.src=img;i.alt=ex.title||ex.id;media.appendChild(i);}
   const au=$('cAudio');au.textContent='';
   if(m.audio){const a=document.createElement('audio');a.controls=true;a.src=m.audio;a.preload='none';a.addEventListener('play',()=>{divine.pause();setDivine(false);});au.appendChild(a);}
@@ -259,6 +262,7 @@ async function boardingSounds(){            // the rider steps aboard: doors ope
   if(!ok){boardPending=true;return;}        // the browser wants a tap first: play on the rider's first touch
   boardPending=false;await new Promise(r=>{sfxEl.open.onended=r;});
   const music=$('divine');const wasOn=!music.paused;if(wasOn)music.volume=0.25;
+  if(window.__daph&&window.DaphPortrait)DaphPortrait.follow(window.__daph,sfxEl.intercom,[[0,'smile'],[3.6,'hug'],[9.2,'proud'],[10.4,'giggle']]);   // her face follows her words
   await playSfx('intercom',1);await playSfx('close',0.9);if(wasOn)music.volume=1;}
 addEventListener('pointerdown',()=>{if(boardPending)boardingSounds();},true);
 const ex=id=>EXHIBITS.find(e=>e.id===id);
