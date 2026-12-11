@@ -97,6 +97,8 @@ button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-o
 
 <script src="daphnee-portrait.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="embed.js"></script>
+<script src="arcade-sign.js"></script>
 <script>
 {
 // ---------- exhibits: tokens read their own metadata files, so fixing the metadata fixes the window ----------
@@ -105,7 +107,7 @@ const APP_URL="https://cityofoneness.com";
 const EXHIBITS=[
  {id:"BTCLE",json:"BTCLE.json",wall:-1,x:-4.6,kind:"token"},
  {id:"ENLAKETCH",json:"ENLAKETCH.json",wall:-1,x:0,kind:"token"},
- // left wall x:4.6 is reserved for the next Railcar asset
+ {id:"ARCADE",wall:-1,x:4.6,kind:"art",beam:true,title:"Captain Tony's Arcade",img:window.ARCADE_SIGN,text:"A portal to the mothership hovering over BabaShakka Land. Double-tap this frame and you get beamed straight up into Captain Tony's Arcade.\n\nEvery game aboard is an original from the Game Makers Cohort. Each quarter's champions go up on the Hall of Champions and win a prize from Captain Tony's.",link:["▲ Beam up to the arcade","arcade.html?from=railcar"]},
  {id:"URBANWEAR",wall:1,x:-4.6,kind:"art",title:"BTCLE Urbanwear · Drop 01",img:"media/urbanwear-drop01.jpg",text:"Avatar wearables for BabaShakka Land: the Phoenix Fitted Cap, Soul Roll Bucket Hat, Oneness Shades, En Lak'ech Chain, Black Phoenix Puffer Vest and the Black Phoenix Wings."},
  {id:"WINGS",wall:1,x:0,kind:"art",title:"Black Phoenix Wings",img:"media/wings-poster.jpg",text:"Move fast and the wings roar with fire. Step in and try them.",link:["Try the wings","wings.html"]},
  {id:"DAPHNEE",wall:1,x:4.6,kind:"art",title:"Daphnee · AI host",portrait:true,text:"Wha' going on, family! Ah is Daphnee, your AI host. Di love real. Come talk with me inside the Life Matters app.",link:["Talk to Daphnee",APP_URL]}
@@ -199,6 +201,7 @@ function openCard(ex){
   const link=(t,u)=>{const a=document.createElement('a');a.className='btn';a.href=u;a.textContent=t;a.rel='noopener';acts.appendChild(a);};
   if(ex.kind==='token'){link('View on-chain','https://tokenscan.io/asset/'+encodeURIComponent(ex.id));if(m.website_social_twitter)link('X',m.website_social_twitter);}
   if(ex.link)link(ex.link[0],ex.link[1]);
+  if(ex.beam){const a=acts.lastChild;a.style.cssText='background:#7ff0ff;border-color:#7ff0ff;color:#06222a';a.addEventListener('click',ev=>{ev.preventDefault();beamUp(ex.link[1]);});}
   card.classList.add('open');
 }
 $('cClose').onclick=()=>{card.classList.remove('open');$('cMedia').textContent='';$('cAudio').textContent='';};
@@ -214,7 +217,13 @@ const look=()=>{camera.rotation.set(pitch,yaw,0,'YXZ');};look();
 host.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;host.setPointerCapture(e.pointerId);});
 host.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*0.004;pitch=Math.max(-0.9,Math.min(0.9,pitch-dy*0.003));drag={x:e.clientX,y:e.clientY};look();});
 const ray=new T.Raycaster(),ptr=new T.Vector2();
-host.addEventListener('pointerup',e=>{const wasTap=moved<8;drag=null;if(!wasTap)return;const r=host.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(clickables)[0];if(hit&&hit.distance<9)openCard(hit.object.userData.ex);});
+let lastTap={t:0,ex:null};
+function beamUp(url){const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;z-index:30;pointer-events:none;background:radial-gradient(circle at 50% 50%,#fff,#bff8ff 45%,#7ff0ff);opacity:0;transition:opacity .9s ease';document.body.appendChild(f);
+  try{const C=window.AudioContext||window.webkitAudioContext,ac=new C(),o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(180,ac.currentTime);o.frequency.exponentialRampToValueAtTime(1200,ac.currentTime+1.4);g.gain.setValueAtTime(0.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.25,ac.currentTime+0.2);g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+1.5);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1.6);}catch(e){}
+  requestAnimationFrame(()=>f.style.opacity=1);setTimeout(()=>{location.href=url;},1000);}
+host.addEventListener('pointerup',e=>{const wasTap=moved<8;drag=null;if(!wasTap)return;const r=host.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(clickables)[0];if(!hit||hit.distance>=9)return;const ex=hit.object.userData.ex;
+  if(ex.beam){const now=performance.now();if(lastTap.ex===ex&&now-lastTap.t<450){lastTap={t:0,ex:null};beamUp(ex.link[1]);return;}lastTap={t:now,ex};setTimeout(()=>{if(lastTap.ex===ex&&lastTap.t===now)openCard(ex);},460);return;}
+  openCard(ex);});
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Escape')$('cClose').click();});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 const hold=(id,fn,stopFn)=>{const b=$(id);let t=null;
   const stop=()=>{if(t){clearInterval(t);t=null;}stopFn&&stopFn();};   // one press = one walk; any release, cancel or lost touch stops it
@@ -270,7 +279,7 @@ async function boardingSounds(){            // the rider steps aboard: doors ope
   await playSfx('intercom',1);await playSfx('close',0.9);if(wasOn)music.volume=1;}
 addEventListener('pointerdown',()=>{if(boardPending)boardingSounds();},true);
 const ex=id=>EXHIBITS.find(e=>e.id===id);
-const STOPS=["DAPHNEE","ENLAKETCH","WINGS","BTCLE","URBANWEAR"].map(ex).filter(Boolean);
+const STOPS=["DAPHNEE","ENLAKETCH","WINGS","BTCLE","URBANWEAR","ARCADE"].map(ex).filter(Boolean);
 const J=$('journey'),jRow=$('jRow');let tour={on:false,stopped:false};
 function panel(kicker,title,text,buttons,step){$('jKicker').textContent=kicker;$('jTitle').textContent=title;$('jText').textContent=text;
   jRow.innerHTML='';if(step!=null){const d=document.createElement('div');d.className='dots';d.innerHTML=STOPS.concat([{}]).map((_,i)=>'<i class="'+(i<=step?'on':'')+'"></i>').join('');jRow.before(d);J.querySelectorAll('.dots').forEach((x,i,a)=>{if(i<a.length-1)x.remove();});}else J.querySelectorAll('.dots').forEach(x=>x.remove());
@@ -279,7 +288,7 @@ const sleep=ms=>new Promise(r=>{const t0=performance.now();(function w(){if(tour
 function glide(toX,toZ,toYaw,ms){return new Promise(res=>{const fx=rig.position.x,fz=rig.position.z,fy=yaw,fp=pitch;let dy=toYaw-fy;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const t0=performance.now();
   (function step(now){if(tour.stopped)return res();const k=Math.min(1,(now-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     rig.position.x=fx+(toX-fx)*e;rig.position.z=fz+(toZ-fz)*e;yaw=fy+dy*e;pitch=fp+(0.1-fp)*e;look();k<1?requestAnimationFrame(step):res();})(t0);});}
-function leaveBy(url){card.classList.remove('open');playSfx('open',1);setTimeout(()=>$('fade').classList.add('on'),900);setTimeout(()=>{location.href=url;},1900);} // doors open, rider steps off
+function leaveBy(url){card.classList.remove('open');playSfx('open',1);setTimeout(()=>$('fade').classList.add('on'),900);setTimeout(()=>{lmfGo(url);},1900);} // doors open, rider steps off
 function exitToLand(){leaveBy(EXIT_URL);}
 function stopTour(msg){tour.stopped=true;tour.on=false;$('tourBtn').hidden=false;
   panel('The Railcar · gallery','Walk it your way',msg||'Drag to look, walk with the arrows, tap any window. The far door opens into BabaShakka Land.',[['Step into BabaShakka Land →',exitToLand,true],['Close',()=>{J.hidden=true;}]]);}
