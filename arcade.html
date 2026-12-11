@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Captain Tony's Arcade · City of Oneness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: late-night arcade on a mothership, loud and proud
+   IDEA: Captain Tony's Arcade floats above BabaShakka Land; you get beamed up into it
+   COLOUR and TYPE: deep space purple, BTCLE gold, signal red, beam cyan; Big Shoulders + Inter */
+:root{color-scheme:dark;--bg:#07050d;--ink:#f6efe2;--mute:#b3a792;--gold:#e2bb65;--cyan:#7ff0ff;--red:#e4322b;--line:#2c2538}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+#ship{position:fixed;inset:0;touch-action:none;cursor:grab}#ship:active{cursor:grabbing}#ship canvas{display:block;width:100%;height:100%}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(3vw,14px);background:linear-gradient(#07050df2,#07050d00);pointer-events:none;z-index:2}
+.bar h1{font:900 clamp(26px,3.6vw,40px)/1 "Big Shoulders Display",Impact,sans-serif;margin:0;color:var(--gold)}
+.bar p{margin:0;color:var(--mute);font-size:14px}.bar .sp{flex:1}
+.bar a,.bar button{pointer-events:auto}
+button,a.btn{font:600 15px Inter,system-ui,sans-serif;color:var(--ink);background:#17121f;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.beam{background:var(--cyan);color:#06222a;border-color:var(--cyan)}
+.move{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,56px);gap:8px;z-index:2}
+.move button{justify-content:center;font-size:20px;background:#17121fdd;padding:0}
+.hint{position:fixed;left:14px;bottom:16px;font-size:13px;color:#ddd3c2;background:#07050dcc;padding:6px 10px;border-radius:8px;max-width:40vw;pointer-events:none}
+.flash{position:fixed;inset:0;background:radial-gradient(circle at 50% 60%,#ffffff,#bff8ff 45%,#7ff0ff);opacity:0;pointer-events:none;transition:opacity 1.2s ease;z-index:20}.flash.on{opacity:1;transition:none}
+.loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);background:var(--bg);z-index:5;font-size:15px}
+.card{position:fixed;inset:auto 0 0 0;max-height:80vh;overflow:auto;background:#100c18f7;border-top:1px solid var(--gold);padding:18px max(4vw,16px) 22px;transform:translateY(105%);transition:transform .35s ease;z-index:4}
+.card.open{transform:none}
+.card .row{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:18px;max-width:1100px;margin:0 auto}
+.card img,.card canvas{width:100%;border-radius:10px;background:#000;display:block}
+.card h2{font:900 34px/1.05 "Big Shoulders Display",sans-serif;color:var(--gold);margin:0 0 4px}
+.card .sub{color:var(--mute);font-size:14px;margin:0 0 10px}
+.card .tag{display:inline-block;font-size:12px;font-weight:600;border:1px solid var(--cyan);color:var(--cyan);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.card .txt{white-space:pre-line;color:#ece3d3;font-size:15px;max-width:68ch}
+.card .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.card .x{position:absolute;right:12px;top:10px}
+@media(max-width:700px){.hint{display:none}.bar p{display:none}.card .row{grid-template-columns:minmax(0,1fr)}.card h2{font-size:28px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="ship"></div>
+<div class="bar">
+  <h1>Captain Tony's Arcade</h1>
+  <p>Aboard the mothership over BabaShakka Land · tap anything that glows</p>
+  <span class="sp"></span>
+  <button class="btn beam" id="downLand">▼ Beam down to Land</button>
+  <button class="btn" id="downRail">▼ Railcar</button>
+</div>
+<div class="move" aria-label="Walk">
+  <button id="left" aria-label="Turn left">↺</button><button id="fwd" aria-label="Walk forward">▲</button><button id="back" aria-label="Walk back">▼</button><button id="right" aria-label="Turn right">↻</button>
+</div>
+<div class="hint">Drag to look. Arrow keys or W/A/S/D to walk. Tap a cabinet, the Hall of Champions or Twidget.</div>
+<div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="cTitle">
+  <button class="x" id="cClose" aria-label="Close">✕</button>
+  <div class="row"><div id="cMedia"></div><div><span class="tag" id="cTag"></span><h2 id="cTitle"></h2><p class="sub" id="cSub"></p><div class="txt" id="cText"></div><div class="acts" id="cActs"></div></div></div>
+</div>
+<div class="flash" id="flash"></div>
+<div class="loading" id="loading">Beaming you aboard…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="twidget.js"></script>
+<script src="embed.js"></script>
+<script src="arcade-sign.js"></script>
+<script>
+{
+// ---------- settings Baba can change ----------
+const SEASON="Season 1 · Q1 2027";
+// The cabinets wait for original games from the Game Makers Cohort, made with Pharaoh's art. Fill a cabinet by giving it a url.
+const CABINETS=[
+ {id:"CAB-1",style:"Maze chase",color:0xe2bb65,url:""},
+ {id:"CAB-2",style:"Space shooter",color:0x7ff0ff,url:""},
+ {id:"CAB-3",style:"Barrel climb",color:0xe4322b,url:""},
+ {id:"CAB-4",style:"Boxing ring",color:0xb967ff,url:""},
+ {id:"CAB-5",style:"Pinball",color:0x3fd17a,url:""}
+];
+// Reigning champions, one per cabinet. Fill in the member's display name each quarter (never a location).
+const CHAMPS={};   // e.g. {"CAB-1":"Phoenix216"}
+
+const loading=document.getElementById('loading'),$=id=>document.getElementById(id);
+if(!window.THREE){loading.textContent='The 3D engine could not load. Check your connection and reload.';}
+else{
+const T=THREE,host=$('ship');
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.xr.enabled=true;
+host.appendChild(renderer.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0x05030a);scene.fog=new T.Fog(0x0a0614,14,34);
+const camera=new T.PerspectiveCamera(70,1,0.05,120);
+const rig=new T.Group();rig.add(camera);scene.add(rig);camera.position.set(0,1.65,0);rig.position.set(0,0,3.2);
+const R=10.5,HT=5.2;
+const mat=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o));
+const glowM=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
+const add=(g,m,x,y,z,p=scene)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o;};
+function plate(lines,w=1024,h=220,bg='#100c18',fg='#e2bb65'){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+  lines.forEach((t,i)=>{x.font=(i?'600 ':'900 ')+(i?h*0.2:h*0.36)+'px "Big Shoulders Display", Impact, sans-serif';x.fillText(t,w/2,h*(lines.length===1?0.5:(i?0.74:0.36)));});
+  const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;return tx;}
+const clickables=[];const tapOn=(mesh,item)=>{mesh.userData.item=item;clickables.push(mesh);};
+
+// ---------- the saucer's inside: round deck, curved hull, portholes, a glowing ceiling ----------
+const deck=add(new T.CircleGeometry(R,72),mat(0x140f1f,{roughness:.5,metalness:.3}),0,0,0);deck.rotation.x=-Math.PI/2;
+for(const [r,c] of [[2.2,0x7ff0ff],[5.4,0xe2bb65],[8.4,0xb967ff]]){const ring=add(new T.RingGeometry(r,r+0.06,96),glowM(c),0,0.012,0);ring.rotation.x=-Math.PI/2;}
+const hull=new T.Mesh(new T.CylinderGeometry(R,R,HT,72,1,true),mat(0x231a33,{side:T.BackSide,metalness:.6,roughness:.45}));hull.position.y=HT/2;scene.add(hull);
+const ceil=new T.Mesh(new T.SphereGeometry(R,72,24,0,Math.PI*2,0,Math.PI/2),mat(0x1a1328,{side:T.BackSide,metalness:.4,roughness:.5}));ceil.scale.y=0.35;ceil.position.y=HT;scene.add(ceil);
+const ceilRings=[];for(const [r,c] of [[3,0x7ff0ff],[6,0xe2bb65],[9,0xb967ff]]){const t=add(new T.TorusGeometry(r,0.05,8,120),glowM(c),0,HT+0.35*Math.sqrt(R*R-r*r)-0.08,0);t.rotation.x=Math.PI/2;ceilRings.push(t);}
+const trim=add(new T.TorusGeometry(R-0.05,0.08,8,160),glowM(0xe2bb65),0,0.06,0);trim.rotation.x=Math.PI/2;
+// portholes looking out at the stars and the dusk below
+{const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#05030a');g.addColorStop(.7,'#2b1846');g.addColorStop(1,'#9a3f6e');x.fillStyle=g;x.fillRect(0,0,256,256);
+ for(let i=0;i<90;i++){x.fillStyle=['#fff','#e2bb65','#b967ff'][i%3];x.fillRect(Math.random()*256,Math.random()*190,1.6,1.6);}
+ const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2+Math.PI/14;if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<0.5)continue;
+   const g2=new T.Group();g2.position.set(Math.sin(a)*(R-0.06),3.4,Math.cos(a)*(R-0.06));g2.lookAt(0,3.4,0);scene.add(g2);
+   add(new T.CircleGeometry(0.55,32),new T.MeshBasicMaterial({map:tex,toneMapped:false}),0,0,0.01,g2);
+   add(new T.TorusGeometry(0.58,0.06,8,40),mat(0xe2bb65,{metalness:1,roughness:.3}),0,0,0.02,g2);}}
+scene.add(new T.HemisphereLight(0xcfc0ff,0x140a20,0.55));
+for(const [x,z,c] of [[0,0,0x7ff0ff],[6,0,0xe2bb65],[-6,0,0xb967ff],[0,-6,0xe4322b],[0,6,0xe2bb65]]){const l=new T.PointLight(c,0.8,12);l.position.set(x,4.2,z);scene.add(l);}
+
+// ---------- the beam well at the centre: where you arrive and where you leave ----------
+const well=add(new T.CircleGeometry(1.2,48),new T.MeshBasicMaterial({color:0x7ff0ff,transparent:true,opacity:.35,toneMapped:false}),0,0.02,0);well.rotation.x=-Math.PI/2;
+const wellRing=add(new T.RingGeometry(1.2,1.34,64),glowM(0x7ff0ff),0,0.025,0);wellRing.rotation.x=-Math.PI/2;
+const col=add(new T.CylinderGeometry(1.15,1.15,HT+1.6,40,1,true),new T.MeshBasicMaterial({color:0x7ff0ff,transparent:true,opacity:.12,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),0,(HT+1.6)/2,0);
+const wellSign=add(new T.PlaneGeometry(2.4,0.5),new T.MeshBasicMaterial({map:plate(['BEAM DOWN','tap the light to leave'],1024,220,'#06151a','#7ff0ff'),side:T.DoubleSide}),0,2.9,0);
+const downItem={kind:'down'};tapOn(well,downItem);tapOn(wellSign,downItem);
+
+// ---------- cabinets: an arc of five, each waiting for its original game ----------
+function attract(style,color){const c=document.createElement('canvas');c.width=320;c.height=256;const x=c.getContext('2d');const hex='#'+color.toString(16).padStart(6,'0');
+  const draw=t=>{x.fillStyle='#05030a';x.fillRect(0,0,320,256);for(let i=0;i<40;i++){const sx=(i*73+t*40*(1+i%3))%320,sy=(i*41)%200;x.fillStyle=i%4?'#ffffff55':hex;x.fillRect(sx,sy,2,2);}
+    x.textAlign='center';x.fillStyle=hex;x.font='900 34px "Big Shoulders Display", Impact, sans-serif';x.fillText(style.toUpperCase(),160,92);
+    x.fillStyle=(Math.floor(t*2)%2)?'#ffffff':'#ffffff33';x.font='700 20px Inter, sans-serif';x.fillText('GAME COMING SOON',160,150);
+    x.fillStyle='#e2bb65';x.font='600 15px Inter, sans-serif';x.fillText('Game Makers Cohort',160,206);};
+  draw(0);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;return {tex,draw,canvas:c};}
+const screens=[];
+CABINETS.forEach((cb,i)=>{const a=Math.PI+(i-2)*0.42;const r=7.6;
+  const g=new T.Group();g.position.set(Math.sin(a)*r,0,Math.cos(a)*r);g.lookAt(0,0,0);scene.add(g);
+  const bodyM=mat(0x1a1326,{metalness:.4,roughness:.5});
+  add(new T.BoxGeometry(1.15,1.05,0.8),bodyM,0,0.52,0,g);                                      // base
+  const cab=add(new T.BoxGeometry(1.15,1.0,0.55),bodyM,0,1.5,-0.12,g);                          // screen box
+  add(new T.BoxGeometry(1.15,0.12,0.6),mat(cb.color,{emissive:cb.color,emissiveIntensity:.25}),0,1.06,0.1,g); // control deck
+  for(const s of[-0.25,0.05,0.25]){add(new T.CylinderGeometry(0.045,0.045,0.05,16),glowM(s<0?0xe4322b:cb.color),s,1.14,0.18,g);}
+  const at=attract(cb.style,cb.color);const scr=add(new T.PlaneGeometry(0.98,0.78),new T.MeshBasicMaterial({map:at.tex,toneMapped:false}),0,1.52,0.16,g);screens.push(at);
+  const marq=add(new T.PlaneGeometry(1.15,0.32),new T.MeshBasicMaterial({map:plate(['CABINET '+(i+1),cb.style],512,140,'#0b0812','#'+cb.color.toString(16).padStart(6,'0')),toneMapped:false}),0,2.2,0.16,g);
+  add(new T.BoxGeometry(1.2,0.36,0.6),bodyM,0,2.2,-0.15,g);
+  for(const s of[-1,1])add(new T.BoxGeometry(0.03,2.3,0.03),glowM(cb.color),s*0.59,1.15,0.29,g);
+  const item={kind:'cabinet',cb,i,at};tapOn(scr,item);tapOn(marq,item);});
+
+// ---------- Hall of Champions: the reigning champ of each cabinet, every quarter ----------
+const hallC=document.createElement('canvas');hallC.width=1600;hallC.height=900;
+function paintHall(t){const x=hallC.getContext('2d');x.fillStyle='#0b0812';x.fillRect(0,0,1600,900);
+  const g=x.createLinearGradient(0,0,1600,0);g.addColorStop(0,'#e2bb65');g.addColorStop(.5,'#fff1c4');g.addColorStop(1,'#e2bb65');
+  x.textAlign='center';x.fillStyle=g;x.font='900 120px "Big Shoulders Display", Impact, sans-serif';x.fillText('HALL OF CHAMPIONS',800,150);
+  x.fillStyle='#7ff0ff';x.font='600 40px Inter, sans-serif';x.fillText(SEASON+' · reigning champions',800,220);
+  CABINETS.forEach((cb,i)=>{const y=330+i*110;x.fillStyle=i%2?'#151021':'#1b1429';x.fillRect(160,y-62,1280,96);
+    x.textAlign='left';x.fillStyle='#'+cb.color.toString(16).padStart(6,'0');x.font='800 44px Inter, sans-serif';x.fillText('Cabinet '+(i+1)+' · '+cb.style,200,y+6);
+    x.textAlign='right';const ch=CHAMPS[cb.id];x.fillStyle=ch?'#ffffff':((Math.floor(t)+i)%2?'#b3a792':'#6f6680');x.font=(ch?'800 ':'600 italic ')+'44px Inter, sans-serif';x.fillText(ch?'👑 '+ch:'awaiting first champion',1400,y+6);});}
+paintHall(0);const hallT=new T.CanvasTexture(hallC);hallT.encoding=T.sRGBEncoding;
+{const g=new T.Group();g.position.set(0,0,R-0.15);g.lookAt(0,0,0);scene.add(g);
+ const scr=add(new T.PlaneGeometry(6.4,3.6),new T.MeshBasicMaterial({map:hallT,toneMapped:false}),0,2.6,0,g);
+ add(new T.BoxGeometry(6.6,3.8,0.1),mat(0xe2bb65,{metalness:1,roughness:.3}),0,2.6,-0.06,g);
+ tapOn(scr,{kind:'hall'});}
+
+// ---------- the big marquee over the beam well ----------
+{const c=document.createElement('canvas');c.width=2048;c.height=160;const x=c.getContext('2d');x.fillStyle='#0b0812';x.fillRect(0,0,2048,160);
+ x.textAlign='center';x.textBaseline='middle';x.font='900 104px "Big Shoulders Display", Impact, sans-serif';x.fillStyle='#ffd76a';x.shadowColor='#e2bb65';x.shadowBlur=24;
+ for(let k=0;k<2;k++)x.fillText("★ CAPTAIN TONY'S ARCADE ★",512+k*1024,84);
+ const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.wrapS=T.RepeatWrapping;tex.repeat.set(2,1);
+ const bg=new T.CylinderGeometry(2.6,2.6,0.6,64,1,true);bg.scale(-1,1,1);const band=add(bg,new T.MeshBasicMaterial({map:tex,toneMapped:false}),0,HT-0.2,0);/* inside-out so it reads from the deck */window.__band=band;}
+
+// ---------- Twidget: the crew of the mothership, and the design every avatar grows from ----------
+let twidget=null;
+if(window.Twidget){twidget=Twidget.create(T,{name:'Twidget'});twidget.position.set(1.4,0,-0.6);twidget.rotation.y=-0.57;scene.add(twidget);
+  const hit=add(new T.CylinderGeometry(0.45,0.45,1.8,12),new T.MeshBasicMaterial({visible:false}),0,0.9,0,twidget);tapOn(hit,{kind:'twidget'});}
+
+// ---------- card ----------
+const card=$('card');
+function open(item){const media=$('cMedia'),acts=$('cActs');media.textContent='';acts.textContent='';
+  const btn=(t,fn,cls)=>{const b=document.createElement('button');b.className='btn'+(cls?' '+cls:'');b.textContent=t;b.onclick=fn;acts.appendChild(b);};
+  if(item.kind==='cabinet'){const cb=item.cb;$('cTag').textContent='Cabinet '+(item.i+1);$('cTitle').textContent=cb.url?cb.title||cb.style:cb.style;
+    $('cSub').textContent=cb.url?'Captain Tony’s Arcade':'Waiting for its game';const c=item.at.canvas;media.appendChild(c);
+    $('cText').textContent=cb.url?'Play for the high score. The top score at the end of the quarter takes the crown and a prize from Captain Tony’s.':'Every game in Captain Tony’s Arcade is an original, dreamed up by young people in the Game Makers Cohort and brought to life with Pharaoh’s art and animation. This cabinet lights up when its game ships.\n\nWhen it does, the top score each quarter takes the crown on the Hall of Champions and a prize from Captain Tony’s.';
+    if(cb.url)btn('▶ Play',()=>{location.href=cb.url;},'beam');}
+  else if(item.kind==='hall'){$('cTag').textContent=SEASON;$('cTitle').textContent='Hall of Champions';$('cSub').textContent='One champion per cabinet, every quarter';
+    const i=document.createElement('img');i.src=hallC.toDataURL('image/jpeg',.85);i.alt='';media.appendChild(i);
+    $('cText').textContent='At the end of each quarter, the member with the top score on each cabinet becomes its reigning champion and their name goes up here.\n\nChampions claim their prize from Captain Tony’s with a one-time code checked at the counter. Prize details are announced with each season.';}
+  else if(item.kind==='twidget'){if(twidget)twidget.wave();$('cTag').textContent='Crew of the mothership';$('cTitle').textContent='Twidget';$('cSub').textContent='The City of Oneness android';
+    const i=document.createElement('img');i.src=window.ARCADE_SIGN;i.alt='';media.appendChild(i);
+    $('cText').textContent='Welcome aboard! I’m Twidget. I keep Captain Tony’s Arcade running up here above BabaShakka Land.\n\nEvery avatar in the City of Oneness is built from my design, so wherever you see family walking around, you’re seeing a little bit of me.';}
+  else if(item.kind==='down'){$('cTag').textContent='Beam well';$('cTitle').textContent='Beam down';$('cSub').textContent='Back to the ground';$('cText').textContent='Step into the light and pick where you land.';
+    btn('▼ BabaShakka Land',()=>beamDown('land.html?from=arcade'),'beam');btn('▼ The Railcar',()=>beamDown('index.html?from=arcade'));}
+  card.classList.add('open');}
+$('cClose').onclick=()=>card.classList.remove('open');
+
+// ---------- moving and looking ----------
+let yaw=0,pitch=0.05,vx=0,drag=null,moved=0;const keys={};
+const look=()=>camera.rotation.set(pitch,yaw,0,'YXZ');look();
+host.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;host.setPointerCapture(e.pointerId);});
+host.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*0.004;pitch=Math.max(-0.9,Math.min(1.1,pitch-dy*0.003));drag={x:e.clientX,y:e.clientY};look();});
+const ray=new T.Raycaster(),ptr=new T.Vector2();
+host.addEventListener('pointerup',e=>{const tap=moved<8;drag=null;if(!tap||beaming)return;const r=host.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(clickables)[0];if(hit&&hit.distance<14)open(hit.object.userData.item);});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Escape')$('cClose').click();});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+const hold=(id,fn,stopFn)=>{const b=$(id);let t=null;const stop=()=>{if(t){clearInterval(t);t=null;}stopFn&&stopFn();};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();stop();try{b.setPointerCapture(e.pointerId);}catch(_){}fn();t=setInterval(fn,50);});
+  ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,stop));b.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',stop);};
+hold('fwd',()=>{vx=1;},()=>{vx=0;});hold('back',()=>{vx=-1;},()=>{vx=0;});hold('left',()=>{yaw+=0.06;look();});hold('right',()=>{yaw-=0.06;look();});
+
+// ---------- beaming: the whoosh, the flash, the ride ----------
+let beaming=false;const flash=$('flash');
+function whoosh(up){try{const C=window.AudioContext||window.webkitAudioContext,ac=new C(),o=ac.createOscillator(),g=ac.createGain();o.type='sine';
+  o.frequency.setValueAtTime(up?180:900,ac.currentTime);o.frequency.exponentialRampToValueAtTime(up?1100:160,ac.currentTime+1.8);
+  g.gain.setValueAtTime(0.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.25,ac.currentTime+0.3);g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+2);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+2.1);}catch(e){}}
+function beamDown(url){if(beaming)return;beaming=true;card.classList.remove('open');whoosh(false);
+  const sx=rig.position.x,sz=rig.position.z,t0=performance.now();
+  (function step(now){const k=Math.min(1,(now-t0)/1900),e=k*k;rig.position.x=sx*(1-Math.min(1,k*3));rig.position.z=sz*(1-Math.min(1,k*3));rig.position.y=-e*3;col.material.opacity=.12+k*.5;
+    if(k>0.6)flash.classList.add('on');k<1?requestAnimationFrame(step):(location.href=url);})(t0);}
+$('downLand').onclick=()=>beamDown('land.html?from=arcade');$('downRail').onclick=()=>beamDown('index.html?from=arcade');
+
+// ---------- arriving: you rise up through the beam well ----------
+{const from=(new URLSearchParams(location.search).get('from')||'').toLowerCase();
+ if(from==='land'||from==='railcar'||from==='app'){flash.classList.add('on');rig.position.set(0,-2.4,0);yaw=0;pitch=0.1;look();beaming=true;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>flash.classList.remove('on')));const t0=performance.now();
+   (function step(now){const k=Math.min(1,(now-t0)/1600),e=1-Math.pow(1-k,3);rig.position.y=-2.4*(1-e);rig.position.z=e*1.8;if(k<1)requestAnimationFrame(step);else{beaming=false;if(twidget)twidget.wave();}})(t0);}}
+
+// ---------- VR ----------
+// (Enter VR comes with avatars and spatial audio in the next phase.)
+
+// ---------- loop ----------
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<600?80:70;camera.updateProjectionMatrix();}
+addEventListener('resize',size);size();
+const clock=new T.Clock(),dir=new T.Vector3();let lastPaint=-1;
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  if(!beaming){if(keys['arrowup']||keys['w'])vx=1;if(keys['arrowdown']||keys['s'])vx=-1;
+    if(keys['arrowleft']||keys['a']){yaw+=dt*1.6;look();}if(keys['arrowright']||keys['d']){yaw-=dt*1.6;look();}
+    if(vx){camera.getWorldDirection(dir);dir.y=0;dir.normalize();const st=vx*dt*3;rig.position.x+=dir.x*st;rig.position.z+=dir.z*st;
+      const r=Math.hypot(rig.position.x,rig.position.z);if(r>6.6){rig.position.x*=6.6/r;rig.position.z*=6.6/r;}if(!keys['arrowup']&&!keys['w']&&!keys['arrowdown']&&!keys['s']){vx*=0.6;if(Math.abs(vx)<0.05)vx=0;}}}
+  if(window.__band)window.__band.material.map.offset.x=(t*0.04)%1;
+  ceilRings.forEach((r,i)=>r.rotation.z=t*0.1*(i%2?1:-1));col.material.opacity=beaming?col.material.opacity:.1+Math.sin(t*2)*.04;
+  if(Math.floor(t*12)!==lastPaint){lastPaint=Math.floor(t*12);screens.forEach(s=>{s.draw(t);s.tex.needsUpdate=true;});if(lastPaint%6===0){paintHall(t);hallT.needsUpdate=true;}}
+  if(twidget)twidget.update(t);
+  renderer.render(scene,camera);});
+loading.remove();
+}
+}
+</script>
+</body>
+</html>
