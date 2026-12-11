@@ -144,11 +144,17 @@ const KEY_TO_ROOM={"the-cypher":"cypher",superfamily:"superfamily",daphnee:"daph
 const LIVE_ROOMS={cypher:{name:"The Cypher",url:ROOM("the-cypher"),spot:"CYPHER"},superfamily:{name:"SuperFamily",url:ROOM("superfamily"),spot:"SUPERFAMILY"},daphnee:{name:"Daphnee's room",url:ROOM("daphnee"),spot:"DAPHNEE"},screen:{name:"the Community Screen",url:"",spot:"SCREEN"}};
 
 // ---------- what lives in the plaza (access: open, members, holders) ----------
+// LOT PLAN: 1 unit = 1 meter, origin = plaza center, -z = north toward the big screen, +x = east.
+// Every spot is placed so it can be rebuilt on the real lot: x/z is its footprint center, ry the way it faces,
+// w/h/y the display size and height. Spots with a "build" note carry the full-size spec for construction.
 const SPOTS=[
  {id:"FEATURE",access:"open",kind:"screen",giant:true,x:0,z:-25,ry:0,w:20,h:11.25,y:12.4,title:"Feature Presentation",sub:"The giant screen · premieres, keynotes and feature films",img:"media/ankh-dope-poster.jpg"},
  {id:"SCREEN",access:"open",kind:"screen",x:0,z:-11,ry:0,w:9,h:5.06,y:3.6,title:"Community Screen",sub:"Movie nights, watch parties and live events",img:"media/enlaketch.jpg"},
  {id:"MARKET",access:"open",kind:"stall",beam:true,x:-8,z:-3,ry:Math.PI/2,w:3.2,h:2.2,y:2,title:"Captain Tony's Arcade",sub:"Beam up to the mothership · double-tap",img:window.ARCADE_SIGN,text:"Look up. Captain Tony's Arcade floats above the plaza. Double-tap this sign or the mothership, or stand in the glowing circle in front of it, and you get beamed up.\n\nEvery game aboard is an original from the Game Makers Cohort, and each quarter's champions get their name on the Hall of Champions and a prize from Captain Tony's."},
  {id:"WINGS",access:"open",kind:"stall",x:-8,z:2,ry:Math.PI/2,w:3.2,h:2.2,y:2,title:"Black Phoenix Wings",sub:"Move fast and the wings roar",img:"media/wings-poster.jpg",text:"Swing, spin and watch the fire answer. The live demo runs in your browser and on Quest.",links:[["Step in","wings.html"]]},
+ {id:"LAGOON",access:"open",kind:"water",x:8,z:1,ry:-Math.PI/2,w:1.4,h:2.1,y:2.75,title:"Daphnee's Lagoon",sub:"Meditation water wall",img:"media/lagoon.jpg",
+  build:"Water wall, 8 m east of plaza center, faces the center, beside Daphnee's kiosk. 2.6 m wide x 4.2 m tall stone or cor-ten slab; a 1.4 x 2.1 m outdoor display recessed in its face (bottom edge 1.7 m up); two 0.5 m sheet-water runs either side of the display; 2.8 x 1.1 x 0.45 m recirculating (pondless) basin at its foot.",
+  text:"Daphnee's meditation water wall. Sit at the basin, breathe with the falls, and step through for a guided moment at the lagoon: the water moves, the mist drifts and the sound of the falls and a tropical breeze carries you.",links:[["Enter Daphnee's Lagoon","lagoon.html?from=land"]]},
  {id:"DAPHNEE",access:"open",kind:"kiosk",x:7.5,z:-3,ry:-Math.PI/2,w:2.2,h:2.2,y:2.1,title:"Daphnee · AI host",sub:"Your guide to the City of Oneness",portrait:true,text:"Wha' going on, family! Ah is Daphnee, your AI host. Ah is AI, yes, but di love real. Members can talk with me in mih room inside the Life Matters app.",links:[["Talk to Daphnee (members)",ROOM("daphnee")]]},
  {id:"BILLBOARD-1",access:"open",kind:"billboard",x:-12,z:-12,ry:Math.PI/4,w:3.4,h:6,y:5,title:"Featured artist",sub:"Reel billboard",img:"media/enlaketch.jpg",text:"This billboard rotates featured artist reels. Artists from Soul Roll Sessions and the Messengers' Lounge go up here first."},
  {id:"BILLBOARD-2",access:"open",kind:"billboard",x:12,z:-12,ry:-Math.PI/4,w:3.4,h:6,y:5,title:"Next real-world event",sub:"See you on the block",img:"media/urbanwear-drop01.jpg",text:"Flyers for real-world gatherings go up here: Soul Roll Sessions, Symbiotic Cyphers and the January 18 launch at The Pivot Center."},
@@ -241,6 +247,24 @@ function frame(sp){
   else if(sp.img)loader.load(sp.img,t=>{sp.defMap=t;sp.defWH=[t.image.width,t.image.height];if(sp.live)return;t.encoding=T.sRGBEncoding;m.map=t;m.needsUpdate=true;fit(t.image.width,t.image.height);});
 }
 SPOTS.forEach(frame);
+
+// ---------- Daphnee's Lagoon: a stone water wall with sheet water either side of the display, falling into a basin ----------
+let LAGW=null;
+{const sp=SPOTS.find(s=>s.id==='LAGOON');
+ if(sp){const g=new T.Group();g.position.set(sp.x,0,sp.z);g.rotation.y=sp.ry;scene.add(g);
+  const stone=mat(0x2b2733,{roughness:.9});
+  const wall=new T.Mesh(new T.BoxGeometry(2.6,4.2,0.4),stone);wall.position.set(0,2.1,-0.25);g.add(wall);
+  const cap=new T.Mesh(new T.BoxGeometry(2.8,0.12,0.6),gold);cap.position.set(0,4.26,-0.2);g.add(cap);
+  const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');
+  const gr=x.createLinearGradient(0,0,64,0);gr.addColorStop(0,'#7fe9e3');gr.addColorStop(.5,'#d9fffb');gr.addColorStop(1,'#5fd0d6');x.fillStyle=gr;x.fillRect(0,0,64,256);
+  for(let i=0;i<70;i++){x.fillStyle='rgba(255,255,255,'+(0.15+Math.random()*0.5)+')';x.fillRect(Math.random()*64,Math.random()*256,1+Math.random()*2,10+Math.random()*40);}
+  LAGW=new T.CanvasTexture(c);LAGW.wrapS=LAGW.wrapT=T.RepeatWrapping;LAGW.repeat.set(1,3);LAGW.encoding=T.sRGBEncoding;
+  const wm=new T.MeshBasicMaterial({map:LAGW,transparent:true,opacity:.78});
+  for(const sx of [-0.98,0.98]){const sh=new T.Mesh(new T.PlaneGeometry(0.5,3.7),wm);sh.position.set(sx,2.3,-0.04);g.add(sh);}
+  const basin=new T.Mesh(new T.BoxGeometry(2.8,0.45,1.1),stone);basin.position.set(0,0.225,0.4);g.add(basin);
+  const pool=new T.Mesh(new T.PlaneGeometry(2.6,0.9),new T.MeshStandardMaterial({color:0x1fb8c0,emissive:0x0f7f8a,emissiveIntensity:.9,roughness:.15,metalness:.2}));pool.rotation.x=-Math.PI/2;pool.position.set(0,0.46,0.4);g.add(pool);
+  const glow=new T.PointLight(0x5fe3e0,0.9,6);glow.position.set(0,1.2,1.2);g.add(glow);
+  face(sp,wall);face(sp,pool);}}
 
 // ---------- Captain Tony's Arcade: a mothership hovering over the plaza, the highest point in BabaShakka Land ----------
 const ARC=SPOTS.find(s=>s.id==='MARKET');
@@ -444,7 +468,7 @@ renderer.setAnimationLoop(()=>{
   if(vx){camera.getWorldDirection(dir);dir.y=0;dir.normalize();const st=vx*dt*3.2;rig.position.x+=dir.x*st;rig.position.z+=dir.z*st;
     const r=Math.hypot(rig.position.x,rig.position.z);if(r>16){rig.position.x*=16/r;rig.position.z*=16/r;}vx*=0.6;if(Math.abs(vx)<0.05)vx=0;}
   SPOTS.forEach((sp,i)=>{if(sp.glow){if(!sp.base)sp.base=sp.glow.material.color.clone();sp.glow.material.color.copy(sp.base).multiplyScalar(0.8+0.35*Math.sin(t*2+i));}});
-  lamps.forEach((l,i)=>l.material.emissiveIntensity=1.2+0.2*Math.sin(t*3+i));
+  lamps.forEach((l,i)=>l.material.emissiveIntensity=1.2+0.2*Math.sin(t*3+i));if(LAGW)LAGW.offset.y=(t*0.55)%1;
   ufo.rotation.y=t*0.08;ufo.position.y=UFO_Y+Math.sin(t*0.7)*0.35;marqT.offset.x=(-t*0.035)%1;
   marq.material.color.setScalar(Math.floor(t*2.5)%4===0?0.55:1);chase.forEach((b,i)=>b.visible=(i+Math.floor(t*6))%3!==0);
   if(!beaming){beam.material.opacity=.11+Math.sin(t*2.2)*.04;pad.material.opacity=.35+Math.sin(t*3)*.12;
