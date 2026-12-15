@@ -274,6 +274,97 @@ let LAGW=null;
   const glow=new T.PointLight(0x5fe3e0,0.9,6);glow.position.set(0,1.2,1.2);g.add(glow);
   face(sp,wall);face(sp,pool);}}
 
+// ---------- The Railcar at 6 o'clock: a 1970s dance-train car with the portal as its side entrance ----------
+let RC=null;
+{const sp=SPOTS.find(s=>s.id==='RAILCAR');
+ if(sp){const g=new T.Group();scene.add(g);RC={g};
+  const L=8.4,Hh=3.3,D=2.7,Z0=sp.z+0.2,ZC=Z0+D/2,Y0=0.55;           // car body: x -L/2..L/2, front face at Z0
+  // rails and ties
+  const steel=mat(0x8f949c,{metalness:.9,roughness:.35}),tieM=mat(0x3a2a20,{roughness:1});
+  for(const dz of [-.72,.72]){const r=new T.Mesh(new T.BoxGeometry(L+6,.09,.08),steel);r.position.set(0,.06,ZC+dz);g.add(r);}
+  for(let i=0;i<22;i++){const t=new T.Mesh(new T.BoxGeometry(.24,.06,2.0),tieM);t.position.set(-L/2-3+i*(L+6)/21,.03,ZC);g.add(t);}
+  // the side: painted canvas with sunset stripes, lettering and a window band
+  const c=document.createElement('canvas');c.width=2048;c.height=800;const x=c.getContext('2d');
+  x.fillStyle='#f3e6cf';x.fillRect(0,0,2048,800);
+  const band=[['#5a1f4f',0,90],['#f3e6cf',90,260],['#e8b23a',560,610],['#e0702a',610,650],['#d23a2c',650,690],['#8a2a7a',690,730],['#3a1846',730,800]];
+  band.forEach(([col,y0,y1])=>{x.fillStyle=col;x.fillRect(0,y0,2048,y1-y0);});
+  // the window band
+  x.fillStyle='#2a1636';x.fillRect(0,300,2048,190);
+  for(let i=0;i<9;i++){if(i===4)continue;const wx=40+i*222;const gr=x.createLinearGradient(0,320,0,470);gr.addColorStop(0,'#ffd98a');gr.addColorStop(1,'#ff8a3d');x.fillStyle=gr;x.beginPath();x.roundRect(wx,322,180,146,22);x.fill();
+    x.fillStyle='rgba(60,20,70,.55)';for(let k=0;k<3;k++){const px=wx+30+k*50,py=470;x.beginPath();x.arc(px,py-62,13,0,Math.PI*2);x.fill();x.fillRect(px-14,py-48,28,48);}}
+  // lettering
+  x.textAlign='center';x.textBaseline='middle';x.font='900 98px "Big Shoulders Display", Impact, sans-serif';
+  const tg=x.createLinearGradient(0,130,0,250);tg.addColorStop(0,'#ffd76a');tg.addColorStop(1,'#e0702a');x.lineWidth=12;x.strokeStyle='#3a1846';for(const [tt,xx] of [['BABASHAKKA',450],['LAND EXPRESS',1620]]){x.strokeText(tt,xx,190);x.fillStyle=tg;x.fillText(tt,xx,190);}
+  x.font='700 44px "Big Shoulders Display", Impact, sans-serif';x.fillStyle='#f3e6cf';x.fillText('THE RAILCAR  ·  GALLERY & PORTAL  ·  ALL ABOARD',1024,45);
+  x.font='700 40px "Big Shoulders Display", Impact, sans-serif';x.fillStyle='#3a1846';x.fillText('BTCLE  ·  CITY OF ONENESS',470,530);x.fillText('EXCHANGE CREATES ABUNDANCE',1600,530);
+  const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;
+  const paint=new T.MeshStandardMaterial({map:tx,roughness:.45,metalness:.15});
+  const shell=mat(0xe9dcc4,{roughness:.5,metalness:.2});
+  const body=new T.Mesh(new T.BoxGeometry(L,Hh,D),[shell,shell,shell,shell,shell,paint]);   // +z face is the back; we paint -z (front) below
+  body.material=[shell,shell,shell,shell,shell,shell];body.position.set(0,Y0+Hh/2,ZC);g.add(body);
+  const side=new T.Mesh(new T.PlaneGeometry(L,Hh),paint);side.rotation.y=Math.PI;side.position.set(0,Y0+Hh/2,Z0-.005);g.add(side);
+  // rounded roof
+  const roofG=new T.Group();roofG.position.set(0,Y0+Hh,ZC);roofG.scale.set(1,.3,1);g.add(roofG);const roof=new T.Mesh(new T.CylinderGeometry(D/2,D/2,L,32),mat(0xd8ccb4,{metalness:.4,roughness:.35}));roof.rotation.z=Math.PI/2;roofG.add(roof);
+  // ends: a little rounded nose cap each side
+  for(const sx of [-1,1]){const cap=new T.Mesh(new T.CylinderGeometry(D/2,D/2,Hh,24,1,false,sx>0?0:Math.PI,Math.PI),shell);cap.scale.set(.35,1,1);cap.position.set(sx*L/2,Y0+Hh/2,ZC);g.add(cap);}
+  // underframe and wheel trucks
+  const under=new T.Mesh(new T.BoxGeometry(L-.4,.35,D-.3),mat(0x1b1620,{metalness:.6}));under.position.set(0,Y0-.1,ZC);g.add(under);
+  const wheelM=mat(0x2b2b30,{metalness:.8,roughness:.4});
+  for(const tx2 of [-L/2+1.3,L/2-1.3])for(const dx of [-.55,.55])for(const dz of [-.72,.72]){const w=new T.Mesh(new T.CylinderGeometry(.32,.32,.12,20),wheelM);w.rotation.x=Math.PI/2;w.position.set(tx2+dx,.36,ZC+dz);g.add(w);}
+  // the side entrance: vestibule recess, steps, gold grab rails and a canopy light
+  const vest=new T.Mesh(new T.BoxGeometry(1.9,3.0,.25),mat(0x2a1636,{roughness:.6}));vest.position.set(sp.x,1.55,Z0-.02);g.add(vest);
+  for(let k=0;k<3;k++){const st=new T.Mesh(new T.BoxGeometry(1.8,.12,.34),mat(0x6d6676,{metalness:.5,roughness:.4}));st.position.set(sp.x,.06+k*.17,Z0-.55+k*.17);g.add(st);}
+  for(const sx of [-.98,.98]){const rail=new T.Mesh(new T.CylinderGeometry(.03,.03,2.2,10),gold);rail.position.set(sp.x+sx,1.45,Z0-.14);g.add(rail);}
+  const lamp=new T.PointLight(0xffc98a,1.1,6);lamp.position.set(sp.x,3.3,Z0-.8);g.add(lamp);
+  // marquee lights running along the roofline
+  const bulbs=[];for(let i=0;i<34;i++){const b=new T.Mesh(new T.SphereGeometry(.055,8,6),new T.MeshBasicMaterial({color:i%2?0xffd76a:0xff8a3d,toneMapped:false}));b.position.set(-L/2+.2+i*(L-.4)/33,Y0+Hh-.05,Z0-.03);g.add(b);bulbs.push(b);}
+  RC.bulbs=bulbs;
+ }}
+
+// ---------- The courtyard: an old-school roller rink and hip-hop club floor ----------
+let RINK=null;
+{const R=6.6;
+ const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');
+ // lacquered maple boards
+ for(let i=0;i<64;i++){const v=150+((i*37)%40);x.fillStyle=`rgb(${v+40},${v},${v-60})`;x.fillRect(i*16,0,16,1024);}
+ x.globalAlpha=.25;for(let i=0;i<200;i++){x.fillStyle=Math.random()<.5?'#5a3a1a':'#f0d8a8';x.fillRect(Math.floor(Math.random()*64)*16,Math.random()*1024,16,1.5);}x.globalAlpha=1;
+ // painted skate lanes and the center circle
+ x.lineWidth=7;for(const [r,col] of [[490,'#e8b23a'],[430,'#d23a2c'],[370,'#8a2a7a']]){x.strokeStyle=col;x.beginPath();x.arc(512,512,r,0,Math.PI*2);x.stroke();}
+ x.lineWidth=10;x.strokeStyle='#1b1620';x.beginPath();x.arc(512,512,300,0,Math.PI*2);x.stroke();
+ x.fillStyle='rgba(27,22,32,.85)';x.font='900 70px "Big Shoulders Display", Impact, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('CITY OF ONENESS',512,512);
+ const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;
+ const floor=new T.Mesh(new T.CircleGeometry(R,96),new T.MeshStandardMaterial({map:tx,roughness:.22,metalness:.08}));floor.rotation.x=-Math.PI/2;floor.position.y=.009;scene.add(floor);
+ // neon tube rings around the rink rail
+ const neon=[];for(const [r,y,cc] of [[R+.55,.35,0xff3d9a],[R+.55,.75,0x37d6ff]]){const n=new T.Mesh(new T.TorusGeometry(r,.035,8,180),new T.MeshBasicMaterial({color:cc,toneMapped:false}));n.rotation.x=Math.PI/2;n.position.y=y;scene.add(n);neon.push(n);}
+ for(let i=0;i<24;i++){const a=i/24*Math.PI*2;const post=new T.Mesh(new T.CylinderGeometry(.03,.03,.8,6),mat(0x1b1620,{metalness:.7}));post.position.set(Math.cos(a)*(R+.55),.4,Math.sin(a)*(R+.55));scene.add(post);}
+ // the mirror ball
+ const ball=new T.Mesh(new T.IcosahedronGeometry(.55,2),new T.MeshStandardMaterial({color:0xdfe6ee,metalness:1,roughness:.12,flatShading:true,emissive:0x222233}));ball.position.set(0,7.2,0);scene.add(ball);
+ const chain=new T.Mesh(new T.CylinderGeometry(.015,.015,3,4),mat(0x888888,{metalness:1}));chain.position.set(0,8.95,0);scene.add(chain);
+ // light specks the ball throws across the floor
+ const NS=90,sp=new Float32Array(NS*3),base=[];for(let i=0;i<NS;i++){const a=Math.random()*Math.PI*2,r=1+Math.random()*(R-1.2);base.push([a,r]);sp[i*3]=Math.cos(a)*r;sp[i*3+1]=.03;sp[i*3+2]=Math.sin(a)*r;}
+ const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(sp,3));
+ const dc=document.createElement('canvas');dc.width=dc.height=32;{const q=dc.getContext('2d'),gr=q.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gr;q.fillRect(0,0,32,32);}
+ const specks=new T.Points(sg,new T.PointsMaterial({map:new T.CanvasTexture(dc),color:0xfff3d6,size:.32,transparent:true,opacity:.75,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));scene.add(specks);
+ // DJ booth at the head of the rink, under the Community Screen
+ const bz=-8.1,booth=new T.Group();booth.position.set(0,0,bz);scene.add(booth);
+ const front=new T.Mesh(new T.BoxGeometry(3.2,1.1,.9),mat(0x1b1620,{metalness:.4,roughness:.5}));front.position.y=.55;booth.add(front);
+ const stripe=new T.Mesh(new T.BoxGeometry(3.22,.08,.92),new T.MeshBasicMaterial({color:0xe8b23a,toneMapped:false}));stripe.position.y=.9;booth.add(stripe);
+ for(const sx of [-.85,.85]){const tt=new T.Mesh(new T.CylinderGeometry(.34,.34,.05,32),mat(0x111111,{metalness:.3}));tt.position.set(sx,1.13,0);booth.add(tt);const lab=new T.Mesh(new T.CylinderGeometry(.1,.1,.055,16),new T.MeshBasicMaterial({color:sx<0?0xd23a2c:0xe8b23a}));lab.position.set(sx,1.135,0);booth.add(lab);booth.userData['tt'+(sx<0?'L':'R')]=tt;}
+ const mixer=new T.Mesh(new T.BoxGeometry(.45,.06,.5),mat(0x2b2b30,{metalness:.6}));mixer.position.set(0,1.13,0);booth.add(mixer);
+ for(const sx of [-2.1,2.1]){const spk=new T.Mesh(new T.BoxGeometry(.7,1.6,.6),mat(0x15111c));spk.position.set(sx,.8,0);booth.add(spk);
+   for(const [yy,rr] of [[1.2,.2],[.6,.26]]){const cone=new T.Mesh(new T.CircleGeometry(rr,24),mat(0x3a3a40,{metalness:.5}));cone.position.set(sx,yy,.305);booth.add(cone);}}
+ // graffiti-style panels on the rink wall either side of the booth
+ const tag=(txt,c1,c2)=>{const cc=document.createElement('canvas');cc.width=1024;cc.height=384;const q=cc.getContext('2d');q.fillStyle='#1b1620';q.fillRect(0,0,1024,384);
+   for(let i=0;i<40;i++){q.fillStyle=`hsla(${(i*47)%360},80%,55%,.12)`;q.beginPath();q.arc(Math.random()*1024,Math.random()*384,20+Math.random()*70,0,Math.PI*2);q.fill();}
+   q.save();q.translate(512,200);q.rotate(-.06);q.font='900 150px "Big Shoulders Display", Impact, sans-serif';q.textAlign='center';q.textBaseline='middle';
+   q.lineWidth=22;q.strokeStyle='#111';q.strokeText(txt,0,0);q.lineWidth=10;q.strokeStyle='#fff';q.strokeText(txt,0,0);const g2=q.createLinearGradient(0,-80,0,80);g2.addColorStop(0,c1);g2.addColorStop(1,c2);q.fillStyle=g2;q.fillText(txt,0,0);q.restore();
+   const t=new T.CanvasTexture(cc);t.encoding=T.sRGBEncoding;return t;};
+ for(const [px,txt,c1,c2] of [[-4.4,'EN LAK ETCH','#37d6ff','#8a2a7a'],[4.4,'SOUL ROLL','#ffd76a','#d23a2c']]){
+   const pn=new T.Mesh(new T.PlaneGeometry(3.6,1.35),new T.MeshBasicMaterial({map:tag(txt,c1,c2),toneMapped:false}));pn.position.set(px,1.25,bz-.45);scene.add(pn);
+   const bk=new T.Mesh(new T.BoxGeometry(3.7,1.45,.12),mat(0x15111c));bk.position.set(px,1.25,bz-.53);scene.add(bk);}
+ RINK={neon,ball,specks:sg,base,booth};
+}
+
 // ---------- The Atrium: its own garden room east of the plaza. Vines, grapes, ivy, a skylight where the sun peeks in.
 // Legacy of Love plays while you're inside; when it ends, the vine curtain at the back parts and DIVINE begins.
 let ATR=null;
@@ -621,7 +712,11 @@ renderer.setAnimationLoop(()=>{
   if(vx){camera.getWorldDirection(dir);dir.y=0;dir.normalize();const st=vx*dt*3.2;rig.position.x+=dir.x*st;rig.position.z+=dir.z*st;
     const r=Math.hypot(rig.position.x,rig.position.z);if(r>16){rig.position.x*=16/r;rig.position.z*=16/r;}vx*=0.6;if(Math.abs(vx)<0.05)vx=0;}
   SPOTS.forEach((sp,i)=>{if(sp.glow){if(!sp.base)sp.base=sp.glow.material.color.clone();sp.glow.material.color.copy(sp.base).multiplyScalar(0.8+0.35*Math.sin(t*2+i));}});
-  lamps.forEach((l,i)=>l.material.emissiveIntensity=1.2+0.2*Math.sin(t*3+i));if(LAGW)LAGW.offset.y=(t*0.55)%1;atriumTick(dt);if(ATR){ATR.sway.forEach((b,i)=>{b.rotation.z=Math.sin(t*.9+i)*.05;b.rotation.x=Math.cos(t*.7+i)*.04;});ATR.shaft.material.opacity=.12+Math.sin(t*.35)*.03;ATR.pool.material.opacity=.14+Math.sin(t*.35)*.04;
+  lamps.forEach((l,i)=>l.material.emissiveIntensity=1.2+0.2*Math.sin(t*3+i));if(LAGW)LAGW.offset.y=(t*0.55)%1;if(RC)RC.bulbs.forEach((b,i)=>b.visible=(i+Math.floor(t*5))%3!==0);
+  if(RINK){RINK.ball.rotation.y=t*.35;RINK.neon[0].material.color.setHSL((.92+Math.sin(t*.5)*.03)%1,1,.6);RINK.neon[1].material.color.setHSL(.53+Math.sin(t*.6)*.04,1,.6);
+    const P=RINK.specks.attributes.position;for(let i=0;i<P.count;i++){const [a,r]=RINK.base[i];const aa=a+t*.35;P.setX(i,Math.cos(aa)*r);P.setZ(i,Math.sin(aa)*r);}P.needsUpdate=true;
+    if(RINK.booth.userData.ttL){RINK.booth.userData.ttL.rotation.y=t*3.5;RINK.booth.userData.ttR.rotation.y=t*3.5;}}
+  atriumTick(dt);if(ATR){ATR.sway.forEach((b,i)=>{b.rotation.z=Math.sin(t*.9+i)*.05;b.rotation.x=Math.cos(t*.7+i)*.04;});ATR.shaft.material.opacity=.12+Math.sin(t*.35)*.03;ATR.pool.material.opacity=.14+Math.sin(t*.35)*.04;
     const d=ATR.dust.attributes.position;for(let i=0;i<d.count;i++){let y=d.getY(i)+dt*.08;if(y>6)y=0;d.setY(i,y);d.setX(i,d.getX(i)+Math.sin(t*.5+i)*dt*.02);}d.needsUpdate=true;
     const m=ATR.mist.attributes.position;for(let i=0;i<m.count;i++){let y=m.getY(i)+dt*.12;if(y>1.9)y=.5;m.setY(i,y);}m.needsUpdate=true;}
   ufo.rotation.y=t*0.08;ufo.position.y=UFO_Y+Math.sin(t*0.7)*0.35;marqT.offset.x=(-t*0.035)%1;
