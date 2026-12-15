@@ -39,19 +39,28 @@ input[type=range]{width:130px;accent-color:var(--gold);height:44px}
 #begin small{display:block;text-align:center;margin-top:12px;color:var(--soft);font-size:14px;text-shadow:0 1px 10px rgba(0,0,0,.6)}
 .back{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 18px);right:max(5vw,16px,env(safe-area-inset-right,0px));font:600 14px "Nunito Sans",sans-serif;color:var(--ink);text-decoration:none;background:var(--glass);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 16px;backdrop-filter:blur(12px)}
 .back:hover{border-color:var(--gold)}
-@media(max-width:600px){input[type=range]{width:90px}.bar{gap:10px}.top p{display:none}}
+.now{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);font-size:14px;color:var(--soft);text-shadow:0 1px 10px rgba(0,0,0,.6);white-space:nowrap}
+@media(max-width:600px){label[for=vol]{display:none}input[type=range]{width:80px}.bar{gap:10px}.top p{display:none}}
 </style>
 </head>
 <body>
 <div id="bg"></div>
 <div id="stage"><img id="still" src="media/lagoon.jpg" alt="Daphnee in Tree pose beside a tropical waterfall and turquoise lagoon"><canvas id="cv" aria-hidden="true"></canvas></div>
 <a class="back" href="land.html#LAGOON">BabaShakka Land</a>
-<div class="top"><h1>Daphnee's Lagoon</h1><p>Breathe with the falls. Stay as long as you like.</p></div>
+<div class="top"><h1>Daphnee's Lagoon</h1><p>Breathe with the falls. Stay as long as you like. Legacy of Love lives here.</p></div>
 <div id="begin"><div><button id="go">Begin with sound</button><small>or just watch, the water is already moving</small></div></div>
 <div class="bar" id="bar" hidden>
   <button id="snd">Sound on</button>
   <label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" value="60">
+  <button id="song" class="off" aria-pressed="false">&#9835; Legacy of Love</button>
 </div>
+<div class="now" id="now" hidden>Now playing: <b>Legacy of Love (CLE Edition)</b> &middot; Baba Shakka</div>
+<audio id="songAudio" src="media/legacy-of-love.mp3" preload="none" loop></audio>
+<script>
+{const b=document.getElementById('song'),a=document.getElementById('songAudio'),v=document.getElementById('vol'),now=document.getElementById('now');
+ const lvl=()=>{a.volume=Math.min(1,(v.value/100)*0.95)};v.addEventListener('input',lvl);
+ b.addEventListener('click',async()=>{if(a.paused){lvl();try{await a.play();b.textContent='Pause song';b.classList.remove('off');b.setAttribute('aria-pressed','true');now.hidden=false}catch(e){b.textContent='Tap again to play'}}else{a.pause();b.innerHTML='&#9835; Legacy of Love';b.classList.add('off');b.setAttribute('aria-pressed','false');now.hidden=true}});}
+</script>
 
 <script>
 {
