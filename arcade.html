@@ -75,7 +75,9 @@ const CABINETS=[
  {id:"CAB-2",style:"Space shooter",color:0x7ff0ff,url:""},
  {id:"CAB-3",style:"Barrel climb",color:0xe4322b,url:""},
  {id:"CAB-4",style:"Boxing ring",color:0xb967ff,url:""},
- {id:"CAB-5",style:"Pinball",color:0x3fd17a,url:""}
+ {id:"CAB-5",style:"Pinball",color:0x3fd17a,url:""},
+ {id:"CAB-6",style:"Bank Out Boss",title:"Bank Out Boss",color:0xff8a3d,url:"https://cityofoneness.com/bankout/?back=https://babashakka.github.io/arcade.html",
+  blurb:"Call the bank. Call the kick. Be the Boss. 8-ball where the game ends on a called bank or kick, on The Phoenix or Lake Erie table. One-on-one or teams. Open a live table from any audio room to play while you talk."}
 ];
 // Reigning champions, one per cabinet. Fill in the member's display name each quarter (never a location).
 const CHAMPS={};   // e.g. {"CAB-1":"Phoenix216"}
@@ -125,21 +127,21 @@ const wellSign=add(new T.PlaneGeometry(2.4,0.5),new T.MeshBasicMaterial({map:pla
 const downItem={kind:'down'};tapOn(well,downItem);tapOn(wellSign,downItem);
 
 // ---------- cabinets: an arc of five, each waiting for its original game ----------
-function attract(style,color){const c=document.createElement('canvas');c.width=320;c.height=256;const x=c.getContext('2d');const hex='#'+color.toString(16).padStart(6,'0');
+function attract(style,color,live){const c=document.createElement('canvas');c.width=320;c.height=256;const x=c.getContext('2d');const hex='#'+color.toString(16).padStart(6,'0');
   const draw=t=>{x.fillStyle='#05030a';x.fillRect(0,0,320,256);for(let i=0;i<40;i++){const sx=(i*73+t*40*(1+i%3))%320,sy=(i*41)%200;x.fillStyle=i%4?'#ffffff55':hex;x.fillRect(sx,sy,2,2);}
     x.textAlign='center';x.fillStyle=hex;x.font='900 34px "Big Shoulders Display", Impact, sans-serif';x.fillText(style.toUpperCase(),160,92);
-    x.fillStyle=(Math.floor(t*2)%2)?'#ffffff':'#ffffff33';x.font='700 20px Inter, sans-serif';x.fillText('GAME COMING SOON',160,150);
-    x.fillStyle='#e2bb65';x.font='600 15px Inter, sans-serif';x.fillText('Game Makers Cohort',160,206);};
+    x.fillStyle=(Math.floor(t*2)%2)?'#ffffff':'#ffffff33';x.font='700 20px Inter, sans-serif';x.fillText(live?'TAP TO PLAY':'GAME COMING SOON',160,150);
+    x.fillStyle='#e2bb65';x.font='600 15px Inter, sans-serif';x.fillText(live?'Captain Tony’s Arcade':'Game Makers Cohort',160,206);};
   draw(0);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;return {tex,draw,canvas:c};}
 const screens=[];
-CABINETS.forEach((cb,i)=>{const a=Math.PI+(i-2)*0.42;const r=7.6;
+CABINETS.forEach((cb,i)=>{const a=Math.PI+(i-(CABINETS.length-1)/2)*0.42;const r=7.6;
   const g=new T.Group();g.position.set(Math.sin(a)*r,0,Math.cos(a)*r);g.lookAt(0,0,0);scene.add(g);
   const bodyM=mat(0x1a1326,{metalness:.4,roughness:.5});
   add(new T.BoxGeometry(1.15,1.05,0.8),bodyM,0,0.52,0,g);                                      // base
   const cab=add(new T.BoxGeometry(1.15,1.0,0.55),bodyM,0,1.5,-0.12,g);                          // screen box
   add(new T.BoxGeometry(1.15,0.12,0.6),mat(cb.color,{emissive:cb.color,emissiveIntensity:.25}),0,1.06,0.1,g); // control deck
   for(const s of[-0.25,0.05,0.25]){add(new T.CylinderGeometry(0.045,0.045,0.05,16),glowM(s<0?0xe4322b:cb.color),s,1.14,0.18,g);}
-  const at=attract(cb.style,cb.color);const scr=add(new T.PlaneGeometry(0.98,0.78),new T.MeshBasicMaterial({map:at.tex,toneMapped:false}),0,1.52,0.16,g);screens.push(at);
+  const at=attract(cb.style,cb.color,!!cb.url);const scr=add(new T.PlaneGeometry(0.98,0.78),new T.MeshBasicMaterial({map:at.tex,toneMapped:false}),0,1.52,0.16,g);screens.push(at);
   const marq=add(new T.PlaneGeometry(1.15,0.32),new T.MeshBasicMaterial({map:plate(['CABINET '+(i+1),cb.style],512,140,'#0b0812','#'+cb.color.toString(16).padStart(6,'0')),toneMapped:false}),0,2.2,0.16,g);
   add(new T.BoxGeometry(1.2,0.36,0.6),bodyM,0,2.2,-0.15,g);
   for(const s of[-1,1])add(new T.BoxGeometry(0.03,2.3,0.03),glowM(cb.color),s*0.59,1.15,0.29,g);
@@ -178,7 +180,7 @@ function open(item){const media=$('cMedia'),acts=$('cActs');media.textContent=''
   const btn=(t,fn,cls)=>{const b=document.createElement('button');b.className='btn'+(cls?' '+cls:'');b.textContent=t;b.onclick=fn;acts.appendChild(b);};
   if(item.kind==='cabinet'){const cb=item.cb;$('cTag').textContent='Cabinet '+(item.i+1);$('cTitle').textContent=cb.url?cb.title||cb.style:cb.style;
     $('cSub').textContent=cb.url?'Captain Tony’s Arcade':'Waiting for its game';const c=item.at.canvas;media.appendChild(c);
-    $('cText').textContent=cb.url?'Play for the high score. The top score at the end of the quarter takes the crown and a prize from Captain Tony’s.':'Every game in Captain Tony’s Arcade is an original, dreamed up by young people in the Game Makers Cohort and brought to life with Pharaoh’s art and animation. This cabinet lights up when its game ships.\n\nWhen it does, the top score each quarter takes the crown on the Hall of Champions and a prize from Captain Tony’s.';
+    $('cText').textContent=cb.url&&cb.blurb?cb.blurb:cb.url?'Play for the high score. The top score at the end of the quarter takes the crown and a prize from Captain Tony’s.':'Every game in Captain Tony’s Arcade is an original, dreamed up by young people in the Game Makers Cohort and brought to life with Pharaoh’s art and animation. This cabinet lights up when its game ships.\n\nWhen it does, the top score each quarter takes the crown on the Hall of Champions and a prize from Captain Tony’s.';
     if(cb.url)btn('▶ Play',()=>{location.href=cb.url;},'beam');}
   else if(item.kind==='hall'){$('cTag').textContent=SEASON;$('cTitle').textContent='Hall of Champions';$('cSub').textContent='One champion per cabinet, every quarter';
     const i=document.createElement('img');i.src=hallC.toDataURL('image/jpeg',.85);i.alt='';media.appendChild(i);
