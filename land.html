@@ -586,6 +586,7 @@ function open(sp){
   const acts=$('cActs');acts.textContent='';
   const link=(t,u)=>{const a=document.createElement('a');a.className='btn';a.href=u;a.textContent=t;a.rel='noopener';acts.appendChild(a);};
   let text=sp.text||'';
+  if(window.LinqLand&&LinqLand.card(sp,media,acts,link)){card.classList.add('open');return;}
   if(sp.live&&liveCard(sp,media,acts,link)){card.classList.add('open');return;}
   if(sp.kind==='screen'){
     const em=STREAM_URL&&embedFor(STREAM_URL);
@@ -740,8 +741,12 @@ renderer.setAnimationLoop(()=>{
     const onPad=Math.hypot(rig.position.x-PAD.x,rig.position.z-PAD.z)<PAD.r;
     if(onPad&&padSince>=0){if(!padSince){padSince=t;$('beamask').hidden=false;}const left=3-Math.floor(t-padSince);$('beamcount').textContent=left>0?'Hold still… beaming up in '+left:'Beaming up!';if(t-padSince>=3)beamUp();}
     else if(!onPad){if(padSince){$('beamask').hidden=true;}padSince=0;}}
+  if(window.LAND&&LAND.tick)LAND.tick(dt,t);
   renderer.render(scene,camera);
 });
+// LinQ on the big screen (linq-land.js) drives the scene through this handle
+window.LAND={T,scene,renderer,SPOTS,camera,rig,APP_URL,showOn,divine,legacy,setD,clock,view(x,z,y,p){rig.position.set(x,0,z);yaw=y;pitch=p;look();}};
+for(const f of ['linq-show.js','linq-land.js']){const sc=document.createElement('script');sc.src=f;sc.async=false;document.body.appendChild(sc);}
 
 // ---------- beamed down from Captain Tony's Arcade: arrive just off the pad ----------
 {const from=(new URLSearchParams(location.search).get('from')||'').toLowerCase();
