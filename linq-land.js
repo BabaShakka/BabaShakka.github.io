@@ -58,8 +58,9 @@ L.tick=(dt,t)=>{
  if(F.mat.map!==tex&&holding()){F.mat.map=tex;F.mat.toneMapped=false;F.mat.needsUpdate=true;F.fit(W,H)}
  if(on&&C&&C.mat.map!==tex){C.mat.map=tex;C.mat.toneMapped=false;C.mat.needsUpdate=true;C.fit(W,H)}};
 const release=()=>{if(!C)return;C.mat.toneMapped=true;L.showOn(C,C.live||null)};
-// a live match always takes the big screen; between matches Baba LinQ only fills it when no host has put something there
-const holding=()=>!!m||!F.live;let held=true;
+// a live match always takes the big screen; between matches a host's recent item comes first, then Baba LinQ
+const fresh=()=>F.live&&Date.now()-(F.live.at||0)<12*3600e3;   // something a host put up in the last 12 hours
+const holding=()=>!!m||!fresh();let held=true;
 setInterval(()=>{const h=holding();if(held&&!h&&F.live){F.mat.toneMapped=true;L.showOn(F,F.live)};held=h},700);
 
 /* ---------- DRONES over DIVINE ---------- */
@@ -97,12 +98,13 @@ async function exhibition(){if(demo)return;demo={};sound=true;stand();const w=s=
  go('count',20,{caller:0});await w(5.2);go('dare',20,{n:2});await w(3);go('chain',60,{chain:{who:0,n:2,conn,hops,busy:true,ref:null}});await w(4);b.chain={...b.chain,ref:ok};go('chain',60);await w(2.6);
  go('result',10,{pts:[40,0],res:{who:0,pts:40,msg:'',ref:{names:[b.picks[0],...conn,b.picks[1]],hops,ref:ok}}});await w(5.5);go('over',9);await w(6);demo=null;set(null)}
 
+{const b=document.createElement('button');b.textContent='★ Baba LinQ';b.style.cssText='background:#c91a38;border-color:#ffc93c;color:#fff';b.onclick=()=>{L.showCard()};btn.before(b)}
 /* tapping the big screen */
 window.LinqLand={exhibition,stand,get match(){return m},
- card(sp,media,acts,link){if(!(sp.id==='FEATURE'&&holding()||sp.id==='SCREEN'&&m))return false;const $=i=>document.getElementById(i);$('cTag').textContent=m?'Live now':'Free to play · prototype';$('cTitle').textContent='Baba LinQ';$('cSub').textContent=m?`${m.names[0]} against ${m.names[1]}`:'The live link game show';
+ card(sp,media,acts,link){if(!L.force&&!(sp.id==='FEATURE'&&holding()||sp.id==='SCREEN'&&m))return false;const $=i=>document.getElementById(i);$('cTag').textContent=m?'Live now':'Free to play · prototype';$('cTitle').textContent='Baba LinQ';$('cSub').textContent=m?`${m.names[0]} against ${m.names[1]}`:'The live link game show';
   const i=document.createElement('img');i.src='media/linq-poster.jpg';i.alt='Baba LinQ: two stars, one chain, first to the buzzer';media.appendChild(i);
   $('cText').textContent='Connect two stars through movies, TV, family or music. Hit the buzzer first and prove your chain. Open matches play right here on the big screen. Baba LinQ™ © 2026 Shakka Siuung Hasberry, Life Matters Entertainment.';
-  link('Play Twidget',APP_URL+'/linq/');link('Find an opponent',APP_URL+'/linq/online.html?go=queue');if(!m){const b=document.createElement('button');b.className='btn';b.textContent='Watch the exhibition';b.onclick=()=>{$('cClose').click();exhibition()};acts.appendChild(b)}return true}};
+  if(F.live&&F.live.url&&!m)link('Host’s earlier link',F.live.url);link('Play Twidget',APP_URL+'/linq/');link('Find an opponent',APP_URL+'/linq/online.html?go=queue');if(!m){const b=document.createElement('button');b.className='btn';b.textContent='Watch the exhibition';b.onclick=()=>{$('cClose').click();exhibition()};acts.appendChild(b)}return true}};
 if(/^#(linq|feature)$/i.test(location.hash))setTimeout(stand,600);
 if(/[?&]show=linq/.test(location.search))setTimeout(exhibition,900);
 })();

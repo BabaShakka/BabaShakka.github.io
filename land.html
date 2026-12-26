@@ -745,7 +745,7 @@ renderer.setAnimationLoop(()=>{
   renderer.render(scene,camera);
 });
 // LinQ on the big screen (linq-land.js) drives the scene through this handle
-window.LAND={T,scene,renderer,SPOTS,camera,rig,APP_URL,showOn,divine,legacy,setD,clock,view(x,z,y,p){rig.position.set(x,0,z);yaw=y;pitch=p;look();}};
+window.LAND={T,scene,renderer,SPOTS,camera,rig,APP_URL,showOn,showCard(){this.force=true;open(SPOTS.find(s=>s.id==='FEATURE'));this.force=false;},divine,legacy,setD,clock,view(x,z,y,p){rig.position.set(x,0,z);yaw=y;pitch=p;look();}};
 for(const f of ['linq-show.js','linq-land.js']){const sc=document.createElement('script');sc.src=f;sc.async=false;document.body.appendChild(sc);}
 
 // ---------- beamed down from Captain Tony's Arcade: arrive just off the pad ----------
