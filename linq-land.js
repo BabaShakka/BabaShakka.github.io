@@ -101,7 +101,7 @@ async function exhibition(){if(demo)return;demo={};sound=true;stand();const w=s=
 window.LinqLand={exhibition,stand,get match(){return m},
  card(sp,media,acts,link){if(!(sp.id==='FEATURE'&&holding()||sp.id==='SCREEN'&&m))return false;const $=i=>document.getElementById(i);$('cTag').textContent=m?'Live now':'Free to play · prototype';$('cTitle').textContent='Baba LinQ';$('cSub').textContent=m?`${m.names[0]} against ${m.names[1]}`:'The live link game show';
   const i=document.createElement('img');i.src='media/linq-poster.jpg';i.alt='Baba LinQ: two stars, one chain, first to the buzzer';media.appendChild(i);
-  $('cText').textContent='Connect two stars through movies, TV, family or music. Hit the buzzer first and prove your chain. Open matches play right here on the big screen.';
+  $('cText').textContent='Connect two stars through movies, TV, family or music. Hit the buzzer first and prove your chain. Open matches play right here on the big screen. Baba LinQ™ © 2026 Shakka Siuung Hasberry, Life Matters Entertainment.';
   link('Play Twidget',APP_URL+'/linq/');link('Find an opponent',APP_URL+'/linq/online.html?go=queue');if(!m){const b=document.createElement('button');b.className='btn';b.textContent='Watch the exhibition';b.onclick=()=>{$('cClose').click();exhibition()};acts.appendChild(b)}return true}};
 if(/^#(linq|feature)$/i.test(location.hash))setTimeout(stand,600);
 if(/[?&]show=linq/.test(location.search))setTimeout(exhibition,900);
