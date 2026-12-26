@@ -1,4 +1,4 @@
-// LinQ on the big screen in BabaShakka Land: live open matches (or an exhibition), podiums, the buzzer light show, Daphnee's introductions, and DRONES over DIVINE.
+// Baba LinQ on the big screen in BabaShakka Land: live open matches (or an exhibition), podiums, the buzzer light show, Daphnee's introductions, and DRONES over DIVINE.
 (function(){
 const L=window.LAND;if(!L)return;const {T,scene,renderer,SPOTS,camera,rig,APP_URL}=L,F=SPOTS.find(s=>s.id==='FEATURE'),C=SPOTS.find(s=>s.id==='SCREEN'); // the giant screen, and the community screen at eye level
 if(!F||!F.mat)return;
@@ -6,6 +6,7 @@ const W=1280,H=720,cv=document.createElement('canvas');cv.width=W;cv.height=H;co
 const FONT='"Dela Gothic One","Arial Black",sans-serif',BODY='"DM Sans",Inter,sans-serif';
 {const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DM+Sans:wght@500;700&display=swap';document.head.appendChild(l);
  document.fonts&&Promise.all([document.fonts.load('40px "Dela Gothic One"'),document.fonts.load('700 30px "DM Sans"')]).then(()=>dirty=true).catch(()=>{});}
+const logo=new Image();logo.onload=()=>dirty=true;logo.src='media/baba-linq.svg';
 let m=null,waiting=0,dirty=true,demo=null,skew=0,shownKey='',line=0,lightT=-1,lightWho=0,dim=0,sound=false;
 const daph=document.createElement('video');Object.assign(daph,{src:'media/daphnee-host.mp4',muted:true,loop:true,playsInline:true,preload:'none'});daph.setAttribute('playsinline','');
 
@@ -15,17 +16,17 @@ const wrap=(t,max)=>{const o=[];let l='';for(const w of t.split(' ')){if(x.measu
 const text=(t,cx,y,size,color='#fff',max=1180,font,w)=>{fit(t,max,size,font,w);x.fillStyle=color;x.textAlign='center';x.textBaseline='middle';x.fillText(t,cx,y)};
 function bg(){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#c91a38');g.addColorStop(.75,'#4a0b1e');g.addColorStop(1,'#260713');x.fillStyle=g;x.fillRect(0,0,W,H);
  x.fillStyle='rgba(38,7,19,.55)';for(let i=0;i<17;i++){const px=i*80+((i%2)*10);x.beginPath();x.arc(px,H-96,30,0,7);x.fill();x.beginPath();x.ellipse(px,H-6,50,66,0,0,7);x.fill()}}
-function bar(){x.fillStyle='rgba(18,4,10,.88)';x.fillRect(0,0,W,104);x.textBaseline='middle';[0,1].forEach(i=>{const a=i?'right':'left',px=i?W-36:36,on=m.caller===i;x.textAlign=a;fit(m.names[i],380,40);x.textAlign=a;x.fillStyle=on?'#ffc93c':'#fff';x.fillText(m.names[i],px,38);x.font='400 34px '+FONT;x.fillText(String(m.pts[i]),px,80)});text('LinQ',W/2,40,48,'#ffc93c');text(m.demo?'Exhibition match':'Link '+m.link,W/2,82,22,'#fff',300,BODY,'700')}
+function bar(){x.fillStyle='rgba(18,4,10,.88)';x.fillRect(0,0,W,104);x.textBaseline='middle';[0,1].forEach(i=>{const a=i?'right':'left',px=i?W-36:36,on=m.caller===i;x.textAlign=a;fit(m.names[i],380,40);x.textAlign=a;x.fillStyle=on?'#ffc93c':'#fff';x.fillText(m.names[i],px,38);x.font='400 34px '+FONT;x.fillText(String(m.pts[i]),px,80)});text('Baba LinQ',W/2,40,40,'#ffc93c');text(m.demo?'Exhibition match':'Link '+m.link,W/2,82,22,'#fff',300,BODY,'700')}
 const left=()=>Math.max(0,Math.ceil((m.until-Date.now()-skew)/1000));
 function paint(){
  bg();
- if(!m){text('LinQ',W/2,190,230,'#ffc93c');text('Two stars. One chain. First to the buzzer.',W/2,350,44,'#fff',1100,BODY,'700');text(waiting?`${waiting} waiting at the podium`:'Tap the screen to play',W/2,440,48,'#fff');tex.needsUpdate=true;return}
+ if(!m){if(logo.complete&&logo.naturalWidth)x.drawImage(logo,W/2-250,14,500,500*logo.naturalHeight/logo.naturalWidth);else text('Baba LinQ',W/2,190,170,'#ffc93c');text('Two stars. One chain. First to the buzzer.',W/2,440,42,'#fff',1100,BODY,'700');text(waiting?`${waiting} waiting at the podium`:'Tap the screen to play',W/2,520,46,'#ffc93c');tex.needsUpdate=true;return}
  bar();const mid=(W/2);
  if(m.st==='intro'){const v=daph.readyState>1;if(v){const vw=daph.videoWidth,vh=daph.videoHeight,s=Math.max(330/vw,440/vh);x.save();x.beginPath();x.rect(70,170,330,440);x.clip();x.drawImage(daph,70+(330-vw*s)/2,170+(440-vh*s)/2,vw*s,vh*s);x.restore();x.strokeStyle='#ffc93c';x.lineWidth=6;x.strokeRect(70,170,330,440)}
   const cx=v?830:mid;x.font='400 50px '+FONT;const ls=wrap(m.lines[Math.min(line,m.lines.length-1)]||'',v?800:1100);x.fillStyle='#fff';x.textAlign='center';ls.forEach((l,i)=>x.fillText(l,cx,390+(i-(ls.length-1)/2)*62));text('Daphnee De La Phoenix',v?235:mid,636,26,'#ffc93c',400,BODY,'700')}
  else if(m.st==='pick'){text('Contestants are picking',mid,300,64);text(m.names.map((n,i)=>m.locked[i]?`${n} is locked in`:`${n} is choosing`).join('   ·   '),mid,400,34,'#ffd9d0',1180,BODY,'700')}
  else if(m.st==='reveal')text(String(Math.max(1,Math.min(3,left()-1))),mid,380,330,'#ffc93c');
- else if(m.st==='over'){const w=m.left!=null?1-m.left:m.pts[0]>m.pts[1]?0:m.pts[1]>m.pts[0]?1:-1;text(w<0?'A tie':m.names[w],mid,290,120,'#ffc93c');text(w<0?'Respect to both':'wins LinQ',mid,400,60);text(`${m.pts[0]} to ${m.pts[1]}`,mid,490,54)}
+ else if(m.st==='over'){const w=m.left!=null?1-m.left:m.pts[0]>m.pts[1]?0:m.pts[1]>m.pts[0]?1:-1;text(w<0?'A tie':m.names[w],mid,290,120,'#ffc93c');text(w<0?'Respect to both':'wins Baba LinQ',mid,400,60);text(`${m.pts[0]} to ${m.pts[1]}`,mid,490,54)}
  else{const c=m.chain,sent=c&&c.conn.length+c.hops.length&&(c.busy||c.ref)||m.st==='result'&&(m.res.ref||m.path&&m.path.hops);
   if(!sent){text(m.picks[0],mid,220,86);text('to',mid,300,36,'#ffd9d0',200,BODY,'700');text(m.picks[1],mid,380,86);
    if(m.st==='think')text(String(left()),mid,520,130,left()<=10?'#ffc93c':'#fff');else text(m.st==='count'?`${m.names[m.caller]} takes the light`:m.st==='dare'?`${m.names[m.caller]} says ${m.n}. Challenge?`:m.st==='chain'?`${m.names[m.chain.who]} is laying out the chain`:m.res?m.res.msg:'',mid,520,48,'#ffc93c',1140)}
@@ -57,7 +58,7 @@ L.tick=(dt,t)=>{
  if(F.mat.map!==tex&&holding()){F.mat.map=tex;F.mat.toneMapped=false;F.mat.needsUpdate=true;F.fit(W,H)}
  if(on&&C&&C.mat.map!==tex){C.mat.map=tex;C.mat.toneMapped=false;C.mat.needsUpdate=true;C.fit(W,H)}};
 const release=()=>{if(!C)return;C.mat.toneMapped=true;L.showOn(C,C.live||null)};
-// a live match always takes the big screen; between matches LinQ only fills it when no host has put something there
+// a live match always takes the big screen; between matches Baba LinQ only fills it when no host has put something there
 const holding=()=>!!m||!F.live;let held=true;
 setInterval(()=>{const h=holding();if(held&&!h&&F.live){F.mat.toneMapped=true;L.showOn(F,F.live)};held=h},700);
 
@@ -79,7 +80,7 @@ const stand=()=>L.view(0,innerWidth<innerHeight?6.2:4.2,0,.13);
 async function speak(){const id=m.id;daph.play().catch(()=>{});duck(true);for(line=0;line<m.lines.length;line++){dirty=true;const l=m.lines[line];await Promise.all([sound?LinqShow.say(l,m.demo?null:`${APP_URL}/api/linq/voice/${id}/${line}`):0,new Promise(r=>setTimeout(r,Math.max(2000,l.length*46)))]);if(!m||m.id!==id||m.st!=='intro')break}LinqShow.hush();duck(false);daph.pause()}
 function set(n){const k=n?n.id+n.st+n.at+n.rev:'';if(k===shownKey)return;shownKey=k;const o=m,first=n&&(!o||o.id!==n.id),step=n&&(first||o.st!==n.st||o.at!==n.at);m=n;dirty=true;
  if(n&&n.now)skew=n.now-Date.now();if(n&&n.demo)skew=0;
- if(first){line=0;if(!o)musicIn();if(!n.demo){note.children[0].textContent=`LinQ is live: ${n.names[0]} against ${n.names[1]}`;note.hidden=false}}
+ if(first){line=0;if(!o)musicIn();if(!n.demo){note.children[0].textContent=`Baba LinQ is live: ${n.names[0]} against ${n.names[1]}`;note.hidden=false}}
  if(step&&n.st==='intro')speak();if(step&&n.st==='count'){lightWho=n.caller;lightT=L.clock.elapsedTime;if(sound)LinqShow.boom()}
  if(!n&&o){release();musicOut();note.hidden=true}}
 async function poll(){if(demo||document.hidden)return;try{const s=await fetch(APP_URL+'/api/linq/stage',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject());if(demo)return;if(waiting!==s.waiting){waiting=s.waiting;dirty=true}set(s.match)}catch(e){}}
@@ -87,18 +88,19 @@ async function poll(){if(demo||document.hidden)return;try{const s=await fetch(AP
 
 /* ---------- the exhibition: a scripted match anyone can watch ---------- */
 async function exhibition(){if(demo)return;demo={};sound=true;stand();const w=s=>new Promise(r=>setTimeout(r,s*1000)),b={id:'exh'+Date.now(),demo:true,rev:0,link:1,names:['Baba Shakka','Twidget'],pts:[0,0],picks:['',''],locked:[false,false],caller:null,res:null,chain:null,
-  lines:["Welcome to LinQ, live from BabaShakka Land! I'm Daphnee De La Phoenix, your host tonight.","At the first podium, the Cultural Alchemist himself, make some noise for Baba Shakka!","And at the second podium, the android with all the receipts: Twidget!","Two stars. One chain. First to hit the buzzer takes the light. Let's LinQ!"]};
+  lines:["Welcome to Baba LinQ, live from BabaShakka Land! I'm Daphnee De La Phoenix, your host tonight.","At the first podium, the Cultural Alchemist himself, make some noise for Baba Shakka!","And at the second podium, the android with all the receipts: Twidget!","Two stars. One chain. First to hit the buzzer takes the light. Let's LinQ!"]};
  const go=(s,sec,o={})=>{Object.assign(b,o,{st:s,at:Date.now(),until:Date.now()+sec*1000,rev:b.rev+1});set({...b})};
- const conn=['Denzel Washington','Mark Wahlberg'],hops=[{t:'Movie',v:'Man on Fire'},{t:'Movie',v:'2 Guns'},{t:'Movie',v:'The Big Hit'}],ok={ok:true,hops:hops.map(()=>({ok:true}))};
+ let conn=['Denzel Washington','Mark Wahlberg'];let hops=[{t:'Movie',v:'Man on Fire'},{t:'Movie',v:'2 Guns'},{t:'Movie',v:'The Big Hit'}];const PROMO=/[?&]promo=1/.test(location.search);if(PROMO){conn=['Your Connector','Their Connector'];hops=[{t:'Movie',v:'A movie you both love'},{t:'TV',v:'A show the family binged'},{t:'Movie',v:'A classic from back when'}]} // promo cut: no performers' names
+ const ok={ok:true,hops:hops.map(()=>({ok:true}))};
  go('intro',60);const t0=Date.now();while(line<b.lines.length-1||Date.now()-t0<9000)await w(.3);await w(3.6);
- go('pick',4);await w(1.4);b.locked=[true,false];go('pick',2);await w(1.4);b.locked=[true,true];b.picks=['Dakota Fanning','Lou Diamond Phillips'];go('reveal',4);await w(3.6);go('think',90);await w(4.5);
+ go('pick',4);await w(1.4);b.locked=[true,false];go('pick',2);await w(1.4);b.locked=[true,true];b.picks=PROMO?['Your Star','Their Star']:['Dakota Fanning','Lou Diamond Phillips'];go('reveal',4);await w(3.6);go('think',90);await w(4.5);
  go('count',20,{caller:0});await w(5.2);go('dare',20,{n:2});await w(3);go('chain',60,{chain:{who:0,n:2,conn,hops,busy:true,ref:null}});await w(4);b.chain={...b.chain,ref:ok};go('chain',60);await w(2.6);
  go('result',10,{pts:[40,0],res:{who:0,pts:40,msg:'',ref:{names:[b.picks[0],...conn,b.picks[1]],hops,ref:ok}}});await w(5.5);go('over',9);await w(6);demo=null;set(null)}
 
 /* tapping the big screen */
 window.LinqLand={exhibition,stand,get match(){return m},
- card(sp,media,acts,link){if(!(sp.id==='FEATURE'&&holding()||sp.id==='SCREEN'&&m))return false;const $=i=>document.getElementById(i);$('cTag').textContent=m?'Live now':'Free to play · prototype';$('cTitle').textContent='LinQ';$('cSub').textContent=m?`${m.names[0]} against ${m.names[1]}`:'The live link game show';
-  const i=document.createElement('img');i.src='media/linq-poster.jpg';i.alt='LinQ: two stars, one chain, first to the buzzer';media.appendChild(i);
+ card(sp,media,acts,link){if(!(sp.id==='FEATURE'&&holding()||sp.id==='SCREEN'&&m))return false;const $=i=>document.getElementById(i);$('cTag').textContent=m?'Live now':'Free to play · prototype';$('cTitle').textContent='Baba LinQ';$('cSub').textContent=m?`${m.names[0]} against ${m.names[1]}`:'The live link game show';
+  const i=document.createElement('img');i.src='media/linq-poster.jpg';i.alt='Baba LinQ: two stars, one chain, first to the buzzer';media.appendChild(i);
   $('cText').textContent='Connect two stars through movies, TV, family or music. Hit the buzzer first and prove your chain. Open matches play right here on the big screen.';
   link('Play Twidget',APP_URL+'/linq/');link('Find an opponent',APP_URL+'/linq/online.html?go=queue');if(!m){const b=document.createElement('button');b.className='btn';b.textContent='Watch the exhibition';b.onclick=()=>{$('cClose').click();exhibition()};acts.appendChild(b)}return true}};
 if(/^#(linq|feature)$/i.test(location.hash))setTimeout(stand,600);

@@ -31,7 +31,7 @@ let cur=null;const auth=()=>{try{const s=JSON.parse(localStorage.getItem('fellow
 const hush=()=>{if(cur){try{cur.pause()}catch(e){}cur=null}try{speechSynthesis.cancel()}catch(e){}};
 const play=src=>new Promise((ok,no)=>{const a=cur=new Audio(src);a.onended=()=>ok(true);a.onerror=()=>no();a.play().catch(no)});
 const phone=text=>new Promise(ok=>{try{const u=new SpeechSynthesisUtterance(text);const v=speechSynthesis.getVoices().find(v=>/en/i.test(v.lang)&&/female|samantha|ava|aria|jenny|zira|karen/i.test(v.name));if(v)u.voice=v;u.rate=1;u.pitch=1.05;u.onend=()=>ok(true);u.onerror=()=>ok(false);speechSynthesis.speak(u)}catch(e){ok(false)}});
-async function say(text,src){const max=new Promise(r=>setTimeout(r,9000));const go=async()=>{
+async function say(text,src){text=text.replace(/LinQ/g,'Link');const max=new Promise(r=>setTimeout(r,9000));const go=async()=>{
   if(src){try{return await play(src)}catch(e){}}
   const h=auth();if(h&&/cityofoneness\.com|localhost|127\./.test(location.hostname)){try{const r=await fetch('/api/daphnee/voice',{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify({text}),signal:AbortSignal.timeout(5000)});if(r.ok)return await play(URL.createObjectURL(await r.blob()))}catch(e){}}
   return phone(text)};await Promise.race([go(),max])}
